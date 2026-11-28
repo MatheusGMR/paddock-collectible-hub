@@ -1,4 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { createPortal } from "react-dom";
+import { readScannerViewport } from "@/lib/scannerViewport";
 import { X, RotateCcw, Camera as CameraIcon, SwitchCamera, Loader2, ImageIcon } from "lucide-react";
 import { PhotoUploadSheet } from "@/components/profile/PhotoUploadSheet";
 import { CreatePostDialog } from "@/components/posts/CreatePostDialog";
@@ -254,6 +256,33 @@ export const ScannerView = () => {
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const closingRef = useRef(false);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const previous = { htmlOverflow: html.style.overflow, bodyOverflow: body.style.overflow };
+    const fullscreen = Capacitor.isNativePlatform() || window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    const resize = () => {
+      const size = readScannerViewport(fullscreen);
+      html.style.setProperty("--scanner-height", `${size.height}px`);
+    };
+    resize();
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    window.addEventListener("resize", resize);
+    window.visualViewport?.addEventListener("resize", resize);
+    return () => {
+      closingRef.current = true;
+      html.style.overflow = previous.htmlOverflow;
+      body.style.overflow = previous.bodyOverflow;
+      html.style.removeProperty("--scanner-height");
+      window.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("resize", resize);
+    };
+  }, []);
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
   const [warningMessage, setWarningMessage] = useState<string | null>(null);
   
@@ -646,15 +675,6 @@ export const ScannerView = () => {
           
           // Watchdog: if camera-preview doesn't respond within 8 seconds, fall back
           const cameraStartPromise = cameraPreview.start();
-          watchdogTimer = setTimeout(() => {
-            if (mounted && !cameraActive) {
-              console.warn("[Scanner] Camera-preview watchdog: timeout after 8s, falling back to native camera");
-              cameraPreview.stop();
-              setUseNativeFallback(true);
-              setCameraActive(false);
-              setIsInitializing(false);
-            }
-          }, 8000);
           
           const started = await cameraStartPromise;
           
@@ -988,7 +1008,7 @@ export const ScannerView = () => {
     return () => clearTimeout(timer);
   }, [useNativeFallback, isInitializing, capturedImage, isScanning, nativeCamera, toast, t, user]);
 
-  const startCamera = useCallback(async () => {
+  const startCamera = useCallback(async (mode = facingMode) => {
     console.log("[Scanner] Manual startCamera called");
     setIsInitializing(true);
     setCameraError(false);
@@ -1001,7 +1021,7 @@ export const ScannerView = () => {
 
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          facingMode: facingMode,
+          facingMode: mode,
           width: { ideal: 1080 },
           height: { ideal: 1920 },
           aspectRatio: { ideal: 9 / 16 },
@@ -1010,6 +1030,10 @@ export const ScannerView = () => {
       });
 
       console.log("[Scanner] Camera stream acquired (manual)");
+      if (closingRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       streamRef.current = stream;
       setCameraActive(true);
       setIsInitializing(false);
@@ -1064,15 +1088,15 @@ export const ScannerView = () => {
     setFacingMode(newMode);
     if (cameraActive) {
       stopCamera();
-      setTimeout(() => startCamera(), 100);
+      void startCamera(newMode);
     }
   }, [cameraActive, facingMode, startCamera, stopCamera, useCameraPreview, cameraPreview]);
 
   // Capture photo using camera-preview (embedded native camera)
   const captureCameraPreviewPhoto = useCallback(async () => {
-    if (previewCaptureBusyRef.current) return;
+    if (previewCaptureBusyRef.current || isScanning || !cameraActive) return;
     previewCaptureBusyRef.current = true;
-    setTimeout(() => { previewCaptureBusyRef.current = false; }, 1500);
+    setIsCapturing(true);
     console.log("[Scanner] Capturing via camera-preview...");
     
     // FREE MEMORY: Clear previous scan data before new capture (prevents iOS WebView memory pressure)
@@ -1093,6 +1117,7 @@ export const ScannerView = () => {
     try {
       // 1. Capture the photo first
       const result = await cameraPreview.capture();
+      if (closingRef.current) return;
       
       if (!result) {
         toast({
@@ -1132,6 +1157,7 @@ export const ScannerView = () => {
 
       // Wait for both camera stop and API response
       const [, { data, error }] = await Promise.all([stopCameraPromise, analyzePromise]);
+      if (closingRef.current) return;
 
       if (error) throw error;
 
@@ -1223,12 +1249,15 @@ export const ScannerView = () => {
         variant: "destructive",
       });
     } finally {
+      previewCaptureBusyRef.current = false;
+      setIsCapturing(false);
       setIsScanning(false);
     }
-  }, [cameraPreview, toast, t, user]);
+  }, [cameraPreview, toast, t, user, isScanning, cameraActive]);
 
   const capturePhoto = useCallback(async () => {
     if (!videoRef.current || !canvasRef.current) return;
+    if (isScanning || !cameraActive || videoRef.current.readyState < 2 || !videoRef.current.videoWidth || !videoRef.current.videoHeight) return;
 
     // FREE MEMORY: Clear previous scan data before new capture (prevents iOS WebView memory pressure)
     setCapturedImage(null);
@@ -1283,6 +1312,7 @@ export const ScannerView = () => {
         body: { imageBase64, skipML: true },
       });
 
+      if (closingRef.current) return;
       if (error) throw error;
 
       // Debug: log raw AI response before normalization
@@ -1384,7 +1414,7 @@ export const ScannerView = () => {
     } finally {
       setIsScanning(false);
     }
-  }, [stopCamera, toast, t, user]);
+  }, [stopCamera, toast, t, user, isScanning, cameraActive]);
 
   // Keep capturePhotoRef in sync for auto-scan
   useEffect(() => {
@@ -2239,6 +2269,7 @@ export const ScannerView = () => {
   }, [startCamera, videoPreviewUrl, cameraPreview, scannerPersistence]);
 
   const handleClose = useCallback(() => {
+    closingRef.current = true;
     // Only save results if we have SUCCESSFULLY identified items pending to add
     // Failed/empty scans should NOT be persisted
     const remainingItems = analysisResults.filter((_, i) => !addedIndices.has(i) && !skippedIndices.has(i));
@@ -2247,11 +2278,11 @@ export const ScannerView = () => {
       detectedType &&
       remainingItems.some(item => item.realCar?.brand && item.realCar.brand !== 'Desconhecido');
     
-    if (hasValidResults) {
+    if (hasValidResults && capturedImage && detectedType) {
       scannerPersistence.saveResult({
-        capturedImage: capturedImage!,
+        capturedImage,
         analysisResults: remainingItems,
-        detectedType: detectedType!,
+        detectedType,
         timestamp: Date.now(),
       });
       toast({
@@ -2269,12 +2300,16 @@ export const ScannerView = () => {
   const hasResults = analysisResults.length > 0;
 
   const handleXButton = useCallback(() => {
+    if (isScanning || isCapturing) {
+      handleClose();
+      return;
+    }
     if (hasResults || capturedImage || realCarResult || imageQualityError) {
       resetScan();
     } else {
       handleClose();
     }
-  }, [hasResults, capturedImage, realCarResult, imageQualityError, resetScan, handleClose]);
+  }, [hasResults, capturedImage, realCarResult, imageQualityError, resetScan, handleClose, isScanning, isCapturing]);
 
   // Show real car results if available
   if (realCarResult && realCarResult.car && capturedImage) {
@@ -2301,20 +2336,19 @@ export const ScannerView = () => {
     );
   }
 
-  return (
-    <div className={`fixed inset-0 z-50 overflow-hidden ${useCameraPreview && !capturedImage && !hasResults ? 'native-camera-mode' : 'bg-black'}`} style={{ height: '100dvh', width: '100vw', minHeight: '-webkit-fill-available', top: 0, left: 0 }}>
+  return createPortal(
+    <div data-scanner className={`scanner-fullscreen fixed inset-0 z-50 overflow-hidden ${useCameraPreview && !capturedImage && !hasResults ? 'native-camera-mode' : 'bg-background'}`}>
       {/* Camera-preview container - native layer renders behind WebView */}
       {/* IMPORTANT: this container must exist BEFORE CameraPreview.start() runs (parent option) */}
       {Capacitor.isNativePlatform() && (
-        <div id="camera-preview-container" className="fixed inset-0 z-0" style={{ width: '100vw', height: '100dvh', top: 0, left: 0 }} />
+        <div id="camera-preview-container" className="scanner-fullscreen fixed inset-0 z-0" />
       )}
       
       {/* Camera/Preview View */}
       <div
-        className={`scanner-camera-layer fixed inset-0 overflow-hidden select-none ${
+        className={`scanner-fullscreen scanner-camera-layer fixed inset-0 overflow-hidden select-none ${
           useCameraPreview && !capturedImage && !hasResults ? 'bg-transparent' : 'bg-black'
         }`}
-        style={{ width: '100vw', height: '100dvh', top: 0, left: 0, WebkitUserSelect: 'none', WebkitTouchCallout: 'none', touchAction: 'none' } as React.CSSProperties}
         onTouchStart={(e) => {
           const target = e.target as HTMLElement;
           if (target.closest('button, input, textarea, select, [role="button"]')) {
@@ -2533,24 +2567,24 @@ export const ScannerView = () => {
         )}
 
         {/* Close button - positioned below notch */}
-        <button
+        <Button variant="socialIcon" size="icon" aria-label="Fechar scanner"
           onClick={handleXButton}
-          className="absolute right-4 p-2 bg-background/50 backdrop-blur-sm rounded-full z-10"
+          className="absolute right-4 p-2 bg-background/50 backdrop-blur-sm rounded-full z-40"
           style={{ top: "calc(env(safe-area-inset-top, 0px) + 1rem)" }}
         >
           <X className="h-6 w-6 text-foreground" />
-        </button>
+        </Button>
 
         {/* Switch camera button - positioned below notch */}
         {(cameraActive || useCameraPreview) && !isRecording && !capturedImage && (
-          <button
+          <Button variant="socialIcon" size="icon" aria-label="Trocar câmera"
             onClick={switchCamera}
             data-tip="flip-camera"
             className="absolute left-4 p-2 bg-background/50 backdrop-blur-sm rounded-full z-10"
             style={{ top: "calc(env(safe-area-inset-top, 0px) + 1rem)" }}
           >
             <SwitchCamera className="h-6 w-6 text-foreground" />
-          </button>
+          </Button>
         )}
 
         {isScanning && <LoadingFacts isVideo={!!videoPreviewUrl} />}
@@ -2577,7 +2611,7 @@ export const ScannerView = () => {
         />
       ) : !videoPreviewUrl && (
         /* Floating controls overlay - no bottom panel */
-        <div className="absolute bottom-0 left-0 right-0 pb-8 safe-bottom z-20">
+        <div className="scanner-controls absolute bottom-0 left-0 right-0 z-20">
           <div className="flex flex-col items-center gap-3">
             {cameraError ? (
               <div className="bg-black/60 backdrop-blur-md rounded-2xl p-5 mx-6 max-w-sm">
@@ -2594,7 +2628,7 @@ export const ScannerView = () => {
                   </p>
                 </div>
                 <Button
-                  onClick={startCamera}
+                  onClick={() => startCamera()}
                   className="w-full mt-4 bg-white text-black hover:bg-white/90 h-11 font-medium"
                 >
                   <RotateCcw className="h-4 w-4 mr-2" />
@@ -2619,7 +2653,7 @@ export const ScannerView = () => {
                     {t.scanner.tapToCapture}
                   </p>
                   <CaptureButton
-                    disabled={isScanning}
+                    disabled={isScanning || isCapturing}
                     onClick={captureCameraPreviewPhoto}
                   />
                 </div>
@@ -2703,6 +2737,6 @@ export const ScannerView = () => {
         itemTitle={postItemTitle}
         collectionItemId={postCollectionItemId}
       />
-    </div>
+    </div>, document.body
   );
 };

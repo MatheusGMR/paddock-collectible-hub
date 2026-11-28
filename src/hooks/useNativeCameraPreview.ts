@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import { CameraPreview, CameraPreviewOptions, CameraPreviewPictureOptions } from "@capgo/camera-preview";
+import { nativeFullscreenBounds, readScannerViewport } from "@/lib/scannerViewport";
 
 export interface NativeCameraPreviewResult {
   base64Image: string;
@@ -11,21 +12,26 @@ export interface NativeCameraPreviewResult {
  * This provides a live camera feed rendered behind the WebView for an immersive experience
  * Includes setFocus support for tap-to-focus
  */
-const withTimeout = <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> =>
-  Promise.race([
-    promise,
-    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${label} timeout`)), ms)),
-  ]);
+const withTimeout = async <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([promise, new Promise<T>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label} timeout`)), ms);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
 
 export const useNativeCameraPreview = () => {
   const isNative = Capacitor.isNativePlatform();
   const isStartedRef = useRef(false);
+  const sessionRef = useRef(0);
+  const flipBusyRef = useRef(false);
 
   const getPreviewSize = useCallback(() => {
     const platform = Capacitor.getPlatform();
-    // Native preview coordinates are WebView points, never physical screen pixels.
-    const width = Math.round(window.innerWidth || document.documentElement.clientWidth);
-    const height = Math.round(window.innerHeight || document.documentElement.clientHeight);
+    const { width, height } = readScannerViewport(true);
 
     return {
       width,
@@ -41,6 +47,7 @@ export const useNativeCameraPreview = () => {
       return false;
     }
 
+    const session = ++sessionRef.current;
     try {
       console.log("[CameraPreview] Starting camera preview...");
 
@@ -62,7 +69,7 @@ export const useNativeCameraPreview = () => {
       if (container) {
         container.style.display = "";
         container.style.width = "100vw";
-        container.style.height = "100dvh";
+        container.style.height = `${height}px`;
         container.style.position = "fixed";
         container.style.top = "0";
         container.style.left = "0";
@@ -80,8 +87,8 @@ export const useNativeCameraPreview = () => {
         // Fill the whole screen (header to footer), like the native iOS camera.
         x: 0,
         y: 0,
-        width,
-        height,
+        aspectRatio: "16:9",
+        paddingBottom: 0,
         initialZoomLevel: 1,
         positioning: "center",
         enableOpacity: true,
@@ -90,15 +97,19 @@ export const useNativeCameraPreview = () => {
 
       console.log("[CameraPreview] Starting with options:", JSON.stringify({ width, height, platform }));
 
-      const startedBounds = await withTimeout(CameraPreview.start(options), 8000, "start");
+      const startPromise = CameraPreview.start(options);
+      void startPromise.then(() => {
+        if (session !== sessionRef.current) void CameraPreview.stop().catch(() => {});
+      }, () => {});
+      const startedBounds = await withTimeout(startPromise, 8000, "start");
+      if (session !== sessionRef.current) return false;
       // The native session is live from here on: mark it so capture/stop always work,
       // even if the optional sizing/zoom calls below fail.
       isStartedRef.current = true;
       console.log("[CameraPreview] Started bounds:", JSON.stringify(startedBounds));
 
       try {
-      // Show the full sensor frame (no aspect-fill crop) so the preview matches the real capture.
-      await withTimeout(CameraPreview.setZoom({ level: 1, ramp: false, autoFocus: true }), 2000, "setZoom");
+        await withTimeout(CameraPreview.setPreviewSize(nativeFullscreenBounds({ width, height })), 1500, "setPreviewSize");
       } catch (adjustError) {
         console.warn("[CameraPreview] Optional preview adjustments failed:", adjustError);
       }
@@ -107,6 +118,7 @@ export const useNativeCameraPreview = () => {
       return true;
     } catch (error) {
       console.error("[CameraPreview] Error starting camera:", error);
+      if (session === sessionRef.current) sessionRef.current++;
       isStartedRef.current = false;
       return false;
     }
@@ -114,6 +126,8 @@ export const useNativeCameraPreview = () => {
 
   const stop = useCallback(async (): Promise<void> => {
     if (!isNative) return;
+    sessionRef.current++;
+    isStartedRef.current = false;
 
     try {
       console.log("[CameraPreview] Stopping camera preview...");
@@ -164,14 +178,20 @@ export const useNativeCameraPreview = () => {
   }, [isNative]);
 
   const flip = useCallback(async (): Promise<void> => {
-    if (!isNative || !isStartedRef.current) return;
+    if (!isNative || !isStartedRef.current || flipBusyRef.current) return;
+    flipBusyRef.current = true;
 
     try {
       console.log("[CameraPreview] Flipping camera...");
-      await CameraPreview.flip();
+      await withTimeout(CameraPreview.flip(), 2500, "flip");
+      if (isStartedRef.current) {
+        await withTimeout(CameraPreview.setPreviewSize(nativeFullscreenBounds(readScannerViewport(true))), 1500, "setPreviewSize");
+      }
       console.log("[CameraPreview] Camera flipped");
     } catch (error) {
       console.error("[CameraPreview] Error flipping camera:", error);
+    } finally {
+      flipBusyRef.current = false;
     }
   }, [isNative]);
 

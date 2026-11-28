@@ -29,3 +29,4 @@
 - Keep route modules warm in browser memory after authentication and use user-scoped, non-persistent query caches for personal data so navigation is fast without exposing previous accounts.- Send all pushes through `supabase/functions/_shared/push.ts` (VAPID-encrypted web push + APNs, logged in `push_deliveries` with unique trigger_key/ref_key), with `push-scheduler` every 5 min handling scheduled campaigns and automatic triggers, so delivery, dedupe and open-rate tracking stay in one place.
 
 - Apply scroll-idle scaling only to the BottomNav inner island, with safe-area spacing and reduced-motion rules in global CSS; keep AppHeader untransformed so headers and camera overlays remain stable.
+- Render the scanner in a body portal with a locked page and shared fullscreen viewport measurements; reapply native preview bounds after start/flip to bypass the camera plugin's aspect-fit sizing, and serialize low-resolution web detections so controls remain responsive.

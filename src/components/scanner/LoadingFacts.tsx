@@ -50,7 +50,7 @@ export function LoadingFacts({ isVideo = false }: LoadingFactsProps) {
   }, [language]);
 
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm z-20">
+    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm z-20">
       {/* Spinner */}
       <div className="relative mb-8">
         <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl animate-pulse" />
@@ -77,7 +77,7 @@ export function LoadingFacts({ isVideo = false }: LoadingFactsProps) {
 
       {/* Swipeable Fact Carousel */}
       {facts.length > 0 && (
-        <div className="w-full max-w-sm px-6">
+        <div className="pointer-events-auto w-full max-w-sm px-6">
           <Carousel
             setApi={setApi}
             opts={{

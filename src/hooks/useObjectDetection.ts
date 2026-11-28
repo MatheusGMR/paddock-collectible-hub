@@ -30,12 +30,15 @@ export function useObjectDetection(
   const [isModelLoading, setIsModelLoading] = useState(false);
   const [isModelReady, setIsModelReady] = useState(false);
   const modelRef = useRef<any>(null);
+  const loadingRef = useRef(false);
+  const mountedRef = useRef(true);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Lazy-load model
   const loadModel = useCallback(async () => {
-    if (modelRef.current || isModelLoading) return;
+    if (modelRef.current || loadingRef.current) return;
+    loadingRef.current = true;
     
     setIsModelLoading(true);
     console.log("[ObjectDetection] Loading COCO-SSD model...");
@@ -45,15 +48,20 @@ export function useObjectDetection(
       await tf.ready();
       const cocoSsd = await import("@tensorflow-models/coco-ssd");
       const model = await cocoSsd.load({ base: "lite_mobilenet_v2" });
+      if (!mountedRef.current) {
+        model.dispose();
+        return;
+      }
       modelRef.current = model;
       setIsModelReady(true);
       console.log("[ObjectDetection] Model loaded successfully");
     } catch (err) {
       console.error("[ObjectDetection] Failed to load model:", err);
     } finally {
-      setIsModelLoading(false);
+      loadingRef.current = false;
+      if (mountedRef.current) setIsModelLoading(false);
     }
-  }, [isModelLoading]);
+  }, []);
 
   useEffect(() => {
     if (!enabled) {
@@ -66,7 +74,8 @@ export function useObjectDetection(
       return;
     }
 
-    loadModel();
+    const timer = setTimeout(() => { void loadModel(); }, 1200);
+    return () => clearTimeout(timer);
   }, [enabled, loadModel]);
 
   // Run detection loop
@@ -77,16 +86,21 @@ export function useObjectDetection(
       canvasRef.current = document.createElement("canvas");
     }
 
+    let cancelled = false;
+    let busy = false;
     const detect = async () => {
+      if (cancelled || busy || document.hidden) return;
       const video = videoRef.current;
       const model = modelRef.current;
       if (!video || !model || video.readyState < 2) return;
+      busy = true;
 
       try {
-        const canvas = canvasRef.current!;
-        const w = video.videoWidth;
-        const h = video.videoHeight;
-        if (w === 0 || h === 0) return;
+        const canvas = canvasRef.current;
+        if (!canvas || !video.videoWidth || !video.videoHeight) return;
+        const scale = Math.min(1, 320 / Math.max(video.videoWidth, video.videoHeight));
+        const w = Math.round(video.videoWidth * scale);
+        const h = Math.round(video.videoHeight * scale);
 
         canvas.width = w;
         canvas.height = h;
@@ -96,6 +110,7 @@ export function useObjectDetection(
         ctx.drawImage(video, 0, 0, w, h);
         
         const predictions = await model.detect(canvas);
+        if (cancelled) return;
         
         const carClasses = new Set(["car", "truck", "bus"]);
         const cars = predictions.filter(
@@ -116,6 +131,8 @@ export function useObjectDetection(
         setDetectedCount(cars.length);
       } catch {
         // Silently ignore detection errors
+      } finally {
+        busy = false;
       }
     };
 
@@ -123,6 +140,7 @@ export function useObjectDetection(
     intervalRef.current = setInterval(detect, 1000); // slightly faster for smoother UX
 
     return () => {
+      cancelled = true;
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
@@ -132,10 +150,13 @@ export function useObjectDetection(
 
   // Cleanup on unmount
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
       }
+      modelRef.current?.dispose();
       modelRef.current = null;
       canvasRef.current = null;
     };

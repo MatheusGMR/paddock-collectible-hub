@@ -29,3 +29,4 @@
 - [x] Reunir Colecionar, Comprar e Compartilhar no onboarding lateral minimalista, sem navegar entre páginas e sem sobrepor câmera ou aviso push.
 - [x] Verificar gestos, fechamento, conclusão e primeiro acesso em telas pequenas; quatro testes e fluxo autenticado aprovados, sem validação em iPhone real.
 - [x] Aplicar a ilha flutuante à barra inferior, que encolhe ao rolar e cresce ao parar, restaurando o cabeçalho com logo centralizado.
+- [x] Corrigir cobertura inferior do scanner e resposta dos controles; sete testes aprovados e captura, troca e fechamento durante análise verificados em 393×852 e 393×706 com câmera de teste; iPhone físico não disponível.
