@@ -28,6 +28,7 @@ import { PaddockLogo } from "@/components/icons/PaddockLogo";
 import { trackInteraction, trackEvent } from "@/lib/analytics";
 import { useNativeCamera } from "@/hooks/useNativeCamera";
 import { useNativeCameraPreview } from "@/hooks/useNativeCameraPreview";
+import { useQueuedCapture } from "@/hooks/useQueuedCapture";
 import { useScannerPersistence } from "@/hooks/useScannerPersistence";
 import { useObjectDetection } from "@/hooks/useObjectDetection";
 import { DetectionIndicator } from "@/components/scanner/DetectionIndicator";
@@ -1255,9 +1256,11 @@ export const ScannerView = () => {
     }
   }, [cameraPreview, toast, t, user, isScanning, cameraActive]);
 
+  const webCaptureBusyRef = useRef(false);
   const capturePhoto = useCallback(async () => {
     if (!videoRef.current || !canvasRef.current) return;
-    if (isScanning || !cameraActive || videoRef.current.readyState < 2 || !videoRef.current.videoWidth || !videoRef.current.videoHeight) return;
+    if (webCaptureBusyRef.current || isScanning || !cameraActive || videoRef.current.readyState < 2 || !videoRef.current.videoWidth || !videoRef.current.videoHeight) return;
+    webCaptureBusyRef.current = true;
 
     // FREE MEMORY: Clear previous scan data before new capture (prevents iOS WebView memory pressure)
     setCapturedImage(null);
@@ -1278,7 +1281,7 @@ export const ScannerView = () => {
     const canvas = canvasRef.current;
     const context = canvas.getContext("2d");
 
-    if (!context) return;
+    if (!context) { webCaptureBusyRef.current = false; return; }
 
     // Downscale to max 800px for faster upload & AI processing
     const MAX_DIM = 800;
@@ -1412,6 +1415,7 @@ export const ScannerView = () => {
         variant: "destructive",
       });
     } finally {
+      webCaptureBusyRef.current = false;
       setIsScanning(false);
     }
   }, [stopCamera, toast, t, user, isScanning, cameraActive]);
@@ -1422,7 +1426,10 @@ export const ScannerView = () => {
   }, [capturePhoto]);
 
   // Native camera capture function (fallback for iOS native app)
+  const nativeCaptureBusyRef = useRef(false);
   const captureNativePhoto = useCallback(async () => {
+    if (nativeCaptureBusyRef.current) return;
+    nativeCaptureBusyRef.current = true;
     console.log("[Scanner] Capturing via native camera...");
     
     try {
@@ -1538,9 +1545,38 @@ export const ScannerView = () => {
         variant: "destructive",
       });
     } finally {
+      nativeCaptureBusyRef.current = false;
       setIsScanning(false);
     }
   }, [nativeCamera, toast, t, user]);
+
+  // Shutter taps are never dropped: if the camera is still starting, the tap is
+  // queued and fires once the first frame is ready.
+  const captureStateRef = useRef({ cameraActive, isScanning });
+  captureStateRef.current = { cameraActive, isScanning };
+  const onCaptureQueueTimeout = useCallback(() => {
+    toast({ title: "Câmera ainda iniciando", description: "Toque novamente em instantes." });
+  }, [toast]);
+  const previewShutter = useQueuedCapture({
+    isReady: () => captureStateRef.current.cameraActive,
+    isBusy: () => previewCaptureBusyRef.current || captureStateRef.current.isScanning,
+    capture: captureCameraPreviewPhoto,
+    onTimeout: onCaptureQueueTimeout,
+  });
+  const webShutter = useQueuedCapture({
+    isReady: () => {
+      const video = videoRef.current;
+      return captureStateRef.current.cameraActive && !!video && video.readyState >= 2 && !!video.videoWidth && !!video.videoHeight;
+    },
+    isBusy: () => webCaptureBusyRef.current || captureStateRef.current.isScanning,
+    capture: capturePhoto,
+    onTimeout: onCaptureQueueTimeout,
+  });
+  const nativeShutter = useQueuedCapture({
+    isReady: () => true,
+    isBusy: () => nativeCaptureBusyRef.current || captureStateRef.current.isScanning,
+    capture: captureNativePhoto,
+  });
 
   // Native gallery picker (fallback)
   const openNativeGallery = useCallback(async () => {
@@ -1989,11 +2025,9 @@ export const ScannerView = () => {
   }, []);
 
   const handlePressEnd = useCallback(() => {
-    if (isScanning || !cameraActive) return;
-    
     // Simple tap = capture photo (video recording disabled)
-    capturePhoto();
-  }, [isScanning, cameraActive, capturePhoto]);
+    webShutter.trigger();
+  }, [webShutter]);
 
   const updateSavedRarity = async (collectionId: string, context?: RarityContext) => {
     if (!hasRarityContext(context)) return;
@@ -2654,7 +2688,8 @@ export const ScannerView = () => {
                   </p>
                   <CaptureButton
                     disabled={isScanning || isCapturing}
-                    onClick={captureCameraPreviewPhoto}
+                    pending={previewShutter.pending}
+                    onClick={previewShutter.trigger}
                   />
                 </div>
               </div>
@@ -2677,7 +2712,7 @@ export const ScannerView = () => {
                   </p>
                   <CaptureButton
                     disabled={isScanning}
-                    onClick={captureNativePhoto}
+                    onClick={nativeShutter.trigger}
                   />
                 </div>
               </div>
@@ -2704,8 +2739,9 @@ export const ScannerView = () => {
                     {t.scanner.tapToCapture}
                   </p>
                   <CaptureButton
-                    disabled={isScanning || isInitializing}
-                    onClick={capturePhoto}
+                    disabled={isScanning}
+                    pending={webShutter.pending || (isInitializing && !cameraActive)}
+                    onClick={webShutter.trigger}
                   />
                 </div>
               </div>
