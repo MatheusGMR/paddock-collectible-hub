@@ -111,7 +111,7 @@ export function CreatePostDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="z-[80] sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t.posts.createPost}</DialogTitle>
         </DialogHeader>

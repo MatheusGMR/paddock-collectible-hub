@@ -177,7 +177,7 @@ export const ScanFeedback = ({ itemId, variantId, collectibleData, realCarData }
 
       {/* Error report sheet */}
       <Sheet open={reportOpen} onOpenChange={setReportOpen}>
-        <SheetContent side="bottom" className="h-[80vh] rounded-t-2xl">
+        <SheetContent side="bottom" className="z-[80] h-[80vh] pb-[env(safe-area-inset-bottom,0px)] rounded-t-2xl">
           <SheetHeader className="pb-4 border-b border-border">
             <SheetTitle className="flex items-center gap-2">
               <AlertCircle className="h-5 w-5 text-destructive" />

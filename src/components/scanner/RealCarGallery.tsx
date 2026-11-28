@@ -173,7 +173,7 @@ export const RealCarGallery = ({ photos, carName }: RealCarGalleryProps) => {
 
       {/* Fullscreen modal */}
       <Dialog open={selectedIndex !== null} onOpenChange={() => setSelectedIndex(null)}>
-        <DialogContent className="max-w-4xl w-full h-[90vh] p-0 bg-black/95 border-none">
+        <DialogContent className="z-[80] max-w-4xl w-full h-[90vh] p-0 bg-black/95 border-none">
           <div className="relative w-full h-full flex items-center justify-center">
             {/* Close button - positioned below notch */}
             <button
