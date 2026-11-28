@@ -69,7 +69,7 @@ export function SennPreferences() {
     if (!parsed.success) return toast({ title: "Informe o modelo e um preço máximo válido.", variant: "destructive" });
     setBusy(true);
     try {
-      const { error } = await supabase.from("senn_wishes").insert({ user_id: user.id, ...parsed.data });
+      const { error } = await supabase.from("senn_wishes").insert({ user_id: user.id, model: model.trim(), manufacturer: manufacturer.trim(), scale: scale === "any" ? "" : scale, max_price_brl: parsed.data.max_price_brl });
       if (error) throw error;
       setModel(""); setManufacturer(""); setPrice("");
       await qc.invalidateQueries({ queryKey: ["senn-wishes", user.id] });
