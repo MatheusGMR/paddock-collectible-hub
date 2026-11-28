@@ -28,3 +28,4 @@
 - [x] Verificar acesso do proprietário com preferência real e busca, bloqueio de visitantes e regras de acesso exclusivas; manter transporte WhatsApp pendente sem simulação.
 - [x] Reunir Colecionar, Comprar e Compartilhar no onboarding lateral minimalista, sem navegar entre páginas e sem sobrepor câmera ou aviso push.
 - [x] Verificar gestos, fechamento, conclusão e primeiro acesso em telas pequenas; quatro testes e fluxo autenticado aprovados, sem validação em iPhone real.
+- [x] Transformar o cabeçalho numa ilha flutuante que encolhe durante a rolagem e cresce ao parar; quatro testes e verificação em perfil, mercado e desktop.

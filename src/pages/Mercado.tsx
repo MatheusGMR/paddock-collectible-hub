@@ -135,8 +135,7 @@ const Mercado = () => {
     <div className="min-h-screen">
       {/* Header */}
       <AppHeader title={<h1>{t.mercado.title}</h1>} actions={<div data-tip="mercado-cart"><CartSheet /></div>}>
-        <div className="mx-auto max-w-2xl px-4 pb-3">
-          <div className="relative" data-tip="mercado-search">
+        <div className="relative" data-tip="mercado-search">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={t.mercado.searchPlaceholder}
@@ -145,7 +144,6 @@ const Mercado = () => {
               className="h-10 rounded-lg border-transparent bg-muted pl-9 focus-visible:ring-1 focus-visible:ring-offset-0"
             />
           </div>
-        </div>
       </AppHeader>
 
       {/* Seller Stores */}

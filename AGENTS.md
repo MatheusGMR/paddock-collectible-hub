@@ -27,3 +27,5 @@
 - Share the `RarityContext` shape between scanner review and collection details so special-edition facts persist consistently.
 - Open feed collectibles using their `collection_item_id` and the shared collection detail drawer so one tap shows the same item information as the profile.
 - Keep route modules warm in browser memory after authentication and use user-scoped, non-persistent query caches for personal data so navigation is fast without exposing previous accounts.- Send all pushes through `supabase/functions/_shared/push.ts` (VAPID-encrypted web push + APNs, logged in `push_deliveries` with unique trigger_key/ref_key), with `push-scheduler` every 5 min handling scheduled campaigns and automatic triggers, so delivery, dedupe and open-rate tracking stay in one place.
+
+- Keep the collector header a floating island (AppHeader) that compacts while the page scrolls and expands once the scroll settles, with timings in global CSS honoring reduced motion; transforms stay on the island itself so sticky headers and camera overlays are never displaced.
