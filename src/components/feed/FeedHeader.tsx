@@ -1,9 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
-import { MessageCircle } from "lucide-react";
+import { Heart, Send } from "lucide-react";
 import { PaddockLogo } from "@/components/icons/PaddockLogo";
 import { MessagesSheet } from "@/components/messages/MessagesSheet";
 import { getTotalUnreadCount, subscribeToConversationUpdates } from "@/lib/api/messages";
 import { useAuth } from "@/contexts/AuthContext";
+import { AppHeader } from "@/components/layout/AppHeader";
+import { SocialIconButton } from "@/components/ui/social-icon-button";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 
 export const FeedHeader = () => {
   const { user } = useAuth();
@@ -39,21 +43,21 @@ export const FeedHeader = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-lg pt-safe">
-        <div className="flex h-14 items-center justify-between px-4">
-          <PaddockLogo variant="wordmark" size={30} />
-          <button 
+      <AppHeader title={<PaddockLogo variant="wordmark" size={30} />} actions={<>
+          <Button asChild variant="socialIcon" size="icon" title="Notificações">
+            <Link to="/notifications" aria-label="Notificações"><Heart strokeWidth={1.8} /></Link>
+          </Button>
+          <SocialIconButton
             onClick={() => setMessagesOpen(true)}
-            className="relative p-2 text-foreground hover:text-primary transition-colors"
-            title="Mensagens"
+            className="relative"
+            label="Mensagens"
           >
-            <MessageCircle className="h-6 w-6" />
+            <Send strokeWidth={1.8} />
             {unreadCount > 0 && (
               <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-destructive border-2 border-background" />
             )}
-          </button>
-        </div>
-      </header>
+          </SocialIconButton>
+      </>} />
 
       <MessagesSheet
         open={messagesOpen}

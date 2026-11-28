@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Settings, Search, QrCode, MessageCircle, Info } from "lucide-react";
+import { Menu, Search, QrCode, Send, Info } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -12,7 +12,8 @@ import { getTotalUnreadCount, subscribeToConversationUpdates } from "@/lib/api/m
 import { getCollectionTotalValue } from "@/lib/database";
 import { formatBRL } from "@/lib/priceIndex";
 import { cn } from "@/lib/utils";
-import paddockWordmark from "@/assets/paddock-wordmark-new.png";
+import { AppHeader } from "@/components/layout/AppHeader";
+import { SocialIconButton } from "@/components/ui/social-icon-button";
 interface ProfileHeaderProps {
   user: {
     username: string;
@@ -73,73 +74,57 @@ export const ProfileHeader = ({ user, onEditProfile, onSettings }: ProfileHeader
   };
   return (
     <>
-      {/* Top Bar with Paddock Logo - sticky with safe-area */}
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-lg border-b border-border pt-safe">
-        <div className="flex h-14 items-center justify-between px-4">
-          <div className="flex items-center gap-2">
-            <img 
-              src={paddockWordmark} 
-              alt="Paddock" 
-              style={{ height: 30, width: "auto" }}
-              className="object-contain"
-            />
-          </div>
-          <div className="flex items-center gap-1">
-            <button 
+      <AppHeader title={<h1>{user.username}</h1>} actions={<>
+            <SocialIconButton
               onClick={() => setMessagesOpen(true)}
-              className="relative p-2 rounded-lg bg-blue-subtle text-foreground-secondary hover:text-primary hover:bg-primary/20 transition-colors"
-              title="Mensagens"
+              className="relative"
+              label="Mensagens"
             >
-              <MessageCircle className="h-5 w-5" />
+              <Send strokeWidth={1.8} />
               {unreadCount > 0 && (
                 <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-destructive border-2 border-background" />
               )}
-            </button>
-            <button 
+            </SocialIconButton>
+            <SocialIconButton
               onClick={() => setSearchOpen(true)}
-              className="p-2 rounded-lg bg-blue-subtle text-foreground-secondary hover:text-primary hover:bg-primary/20 transition-colors"
-              title={t.social.searchUsers}
+              label={t.social.searchUsers}
             >
-              <Search className="h-5 w-5" />
-            </button>
-            <button 
+              <Search strokeWidth={1.8} />
+            </SocialIconButton>
+            <SocialIconButton
               onClick={() => setQrCodeOpen(true)}
-              className="p-2 rounded-lg bg-blue-subtle text-foreground-secondary hover:text-primary hover:bg-primary/20 transition-colors"
-              title={t.social.myQRCode}
+              label={t.social.myQRCode}
             >
-              <QrCode className="h-5 w-5" />
-            </button>
-            <button 
+              <QrCode strokeWidth={1.8} />
+            </SocialIconButton>
+            <SocialIconButton
               onClick={onSettings}
-              className="p-2 rounded-lg bg-blue-subtle text-foreground-secondary hover:text-primary hover:bg-primary/20 transition-colors"
-              title="Configurações"
+              label="Configurações"
             >
-              <Settings className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-      </header>
+              <Menu strokeWidth={1.8} />
+            </SocialIconButton>
+      </>} />
 
       <div className="border-b border-border bg-background">
 
         {/* Profile Info */}
         <div className="px-4 pb-6 pt-6">
-          <div className="flex items-start gap-6">
+          <div className="flex items-start gap-4">
             {/* Avatar with username below */}
-            <div className="flex flex-col items-center">
-              <Avatar className="h-20 w-20 ring-2 ring-primary/30">
+            <div className="flex w-20 shrink-0 flex-col items-center">
+              <Avatar className="h-20 w-20 ring-1 ring-border ring-offset-4 ring-offset-background">
                 <AvatarImage src={user.avatar} alt={user.username} />
                 <AvatarFallback className="bg-muted text-2xl font-semibold">
                   {user.username[0].toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-              <p className="mt-2 text-sm font-semibold text-foreground">
+              <p className="mt-2 w-full truncate text-center text-sm font-semibold text-foreground">
                 {user.username}
               </p>
             </div>
 
             {/* Stats */}
-            <div className="flex flex-1 justify-between pt-2 px-2">
+            <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-2 gap-y-3 pt-1 sm:grid-cols-4 sm:pt-4">
               <StatItem value={user.collection} label={t.profile.items} />
               <StatItem 
                 value={user.averageIndex ?? 0} 

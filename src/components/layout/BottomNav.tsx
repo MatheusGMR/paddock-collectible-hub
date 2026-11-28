@@ -1,44 +1,64 @@
-import { Home, ShoppingBag, Camera, Bell, User } from "lucide-react";
+import { Home, ShoppingBag, ScanLine, Heart, User } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { preloadRoute } from "@/lib/routePreload";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useAuth } from "@/contexts/AuthContext";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 export const BottomNav = () => {
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const { data: profile } = useQuery({
+    queryKey: ["nav-avatar", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      if (!user) return null;
+      const { data } = await supabase.from("profiles").select("avatar_url, username").eq("user_id", user.id).maybeSingle();
+      return data;
+    },
+  });
 
   const navItems = [
     { icon: Home, label: t.nav.home, path: "/" },
     { icon: ShoppingBag, label: t.nav.market, path: "/mercado" },
-    { icon: Camera, label: t.nav.scanner, path: "/scanner", isCenter: true },
-    { icon: Bell, label: t.nav.notifications, path: "/notifications" },
+    { icon: ScanLine, label: t.nav.scanner, path: "/scanner", isCenter: true },
+    { icon: Heart, label: t.nav.notifications, path: "/notifications" },
     { icon: User, label: t.nav.profile, path: "/profile" },
   ];
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/95 backdrop-blur-lg safe-bottom">
-      <div className="mx-auto flex h-16 max-w-md items-center justify-around px-4">
+    <nav aria-label="Navegação principal" className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background pb-safe">
+      <div className="mx-auto grid h-14 max-w-2xl grid-cols-5 items-center px-2">
         {navItems.map((item) => (
+          <Tooltip key={item.path} delayDuration={500}>
+          <TooltipTrigger asChild>
+          <Button asChild variant="socialIcon" className="h-14 rounded-lg p-0 hover:bg-transparent">
           <NavLink
-            key={item.path}
             to={item.path}
             end={item.path === "/"}
-            className="nav-item flex-1"
-            activeClassName="nav-item-active"
+            className="social-nav-link"
+            aria-label={item.label}
             data-tip={item.isCenter ? "scanner-nav" : undefined}
             onPointerEnter={() => preloadRoute(item.path)}
             onTouchStart={() => preloadRoute(item.path)}
             onFocus={() => preloadRoute(item.path)}
           >
-            {item.isCenter ? (
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary scanner-glow transition-transform active:scale-95">
-                <item.icon className="h-6 w-6 text-primary-foreground" />
-              </div>
+            {item.path === "/profile" ? (
+              <Avatar className="social-nav-avatar h-7 w-7">
+                <AvatarImage src={profile?.avatar_url || undefined} alt="" />
+                <AvatarFallback className="bg-muted text-foreground"><User className="h-5 w-5" /></AvatarFallback>
+              </Avatar>
             ) : (
-              <>
-                <item.icon className="h-6 w-6" />
-                <span className="text-[10px] font-medium">{item.label}</span>
-              </>
+              <item.icon aria-hidden="true" strokeWidth={1.8} className="social-nav-icon h-7 w-7" />
             )}
           </NavLink>
+          </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top">{item.label}</TooltipContent>
+          </Tooltip>
         ))}
       </div>
     </nav>

@@ -17,3 +17,6 @@
 - [x] Verificar isolamento entre usuários e acesso exclusivo aos controles.
 - [x] Corrigir os seis alertas selecionados sobre participantes, dados da IA, assinaturas e alteração de fotos; permissões verificadas no banco e seis testes isolados aprovados.
 - [ ] Resolver os cinco alertas selecionados sobre leitura de perfis, coleções, posts, curtidas e comentários; aguarda confirmação sobre preservar ou limitar a visibilidade pública.
+- [x] Atualizar cabeçalhos e barra inferior com navegação visual inspirada no Instagram, preservando as cinco abas do Paddock.
+- [x] Uniformizar botões, efeitos de toque e transições de telas e painéis, respeitando movimento reduzido e áreas seguras.
+- [x] Verificar as cinco abas, abertura e fechamento de mensagens, configurações e carrinho, sem erros ou transbordamento em celular e desktop.

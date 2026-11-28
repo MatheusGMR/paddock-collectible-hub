@@ -1,5 +1,8 @@
 # Project decisions
 
+- Share AppHeader and SocialIconButton across collector screens and keep tab transitions opacity-only; consistent controls and motion must not create transformed ancestors that displace sticky headers or camera overlays.
+- Define social interaction timings in global CSS and honor reduced motion; retain Vaul's native drawer gestures rather than overriding its drag transforms.
+
 - Create conversation membership only through the authenticated direct-conversation RPC; allow clients to update only read timestamps, so they cannot join or move into someone else's conversation.
 - Use a caller-scoped security-definer membership lookup for participant reads, with authenticated-only execution, to avoid recursive participant policies without leaking unrelated conversations.
 - Keep direct ML data access and subscription updates service-only, and bind collection-image updates to the stored uploader, so browser clients cannot change shared intelligence, entitlements, or another user's files.

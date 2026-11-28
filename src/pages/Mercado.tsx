@@ -15,6 +15,7 @@ import { formatPrice } from "@/data/marketplaceSources";
 import { useScreenTips } from "@/hooks/useScreenTips";
 import { getTierLabel, getTierColor, getTierBgColor } from "@/lib/priceIndex";
 import { cn } from "@/lib/utils";
+import { AppHeader } from "@/components/layout/AppHeader";
 
 interface MarketplaceListing {
   id: string;
@@ -133,26 +134,19 @@ const Mercado = () => {
   return (
     <div className="min-h-screen">
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-lg border-b border-border pt-safe">
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <ShoppingBag className="h-5 w-5 text-primary" />
-              <h1 className="text-lg font-bold text-foreground">{t.mercado.title}</h1>
-            </div>
-            <div data-tip="mercado-cart"><CartSheet /></div>
-          </div>
+      <AppHeader title={<h1>{t.mercado.title}</h1>} actions={<div data-tip="mercado-cart"><CartSheet /></div>}>
+        <div className="mx-auto max-w-2xl px-4 pb-3">
           <div className="relative" data-tip="mercado-search">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={t.mercado.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 bg-muted/50 border-border"
+              className="h-10 rounded-lg border-transparent bg-muted pl-9 focus-visible:ring-1 focus-visible:ring-offset-0"
             />
           </div>
         </div>
-      </div>
+      </AppHeader>
 
       {/* Seller Stores */}
       <div data-tip="mercado-stores"><SellerStoresSection /></div>

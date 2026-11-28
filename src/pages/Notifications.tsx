@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { MessageCircle, Loader2, Bell } from "lucide-react";
+import { Send, Loader2, Bell } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useScreenTips } from "@/hooks/useScreenTips";
 import { MessagesSheet } from "@/components/messages/MessagesSheet";
@@ -19,6 +19,9 @@ import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { AppHeader } from "@/components/layout/AppHeader";
+import { SocialIconButton } from "@/components/ui/social-icon-button";
+import { Button } from "@/components/ui/button";
 
 const getNotificationMessage = (notification: Notification): string => {
   switch (notification.type) {
@@ -105,21 +108,18 @@ const Notifications = () => {
   return (
     <div className="min-h-screen">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-lg pt-safe">
-        <div className="flex h-14 items-center justify-between px-4">
-          <h1 className="text-lg font-semibold">{t.notifications.title}</h1>
-          <button
+      <AppHeader title={<h1>{t.notifications.title}</h1>} actions={
+          <SocialIconButton
             onClick={() => setMessagesOpen(true)}
-            className="relative p-2 text-foreground-secondary hover:text-primary transition-colors"
-            title="Mensagens"
+            className="relative"
+            label="Mensagens"
           >
-            <MessageCircle className="h-5 w-5" />
+            <Send strokeWidth={1.8} />
             {unreadMessagesCount > 0 && (
               <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-destructive border-2 border-background" />
             )}
-          </button>
-        </div>
-      </header>
+          </SocialIconButton>
+      } />
 
       {/* Notification List */}
       {loading ? (
@@ -141,11 +141,11 @@ const Notifications = () => {
       ) : (
         <div className="divide-y divide-border">
           {notifications.map((notification) => (
-            <button 
+            <Button variant="ghost"
               key={notification.id}
               onClick={() => handleNotificationClick(notification)}
               className={cn(
-                "flex items-center gap-3 px-4 py-3 w-full hover:bg-muted/50 transition-colors text-left",
+                "flex h-auto min-h-20 w-full items-center justify-start gap-3 whitespace-normal rounded-none px-4 py-3 text-left font-normal hover:bg-muted/50 hover:text-foreground active:scale-100",
                 !notification.is_read && "bg-primary/5"
               )}
             >
@@ -205,7 +205,7 @@ const Notifications = () => {
               {!notification.is_read && notification.type === "push" && (
                 <div className="w-2.5 h-2.5 rounded-full bg-primary flex-shrink-0" />
               )}
-            </button>
+            </Button>
           ))}
         </div>
       )}

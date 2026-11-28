@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { useCart } from "@/hooks/useCart";
 import { formatPrice } from "@/data/marketplaceSources";
 import { useState } from "react";
+import { SocialIconButton } from "@/components/ui/social-icon-button";
 
 export const CartSheet = () => {
   const { items, count, total, currency, isLoading, isCheckingOut, removeItem, clearCart, checkout } = useCart();
@@ -21,11 +22,13 @@ export const CartSheet = () => {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button
-          variant="ghost"
+          variant="socialIcon"
           size="icon"
+          aria-label="Carrinho"
+          title="Carrinho"
           className={cn(
-            "relative transition-colors",
-            count > 0 && "text-primary animate-[pulse_1.5s_ease-in-out_infinite]"
+            "relative",
+            count > 0 && "text-foreground"
           )}
         >
           <ShoppingCart className="h-5 w-5" />
@@ -36,12 +39,13 @@ export const CartSheet = () => {
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent className="flex flex-col w-full sm:max-w-md">
-        <SheetHeader>
+      <SheetContent className="flex w-full flex-col pt-safe-3 pb-safe sm:max-w-md">
+        <SheetHeader className="flex-row items-center justify-between space-y-0 text-left">
           <SheetTitle className="flex items-center gap-2">
             <ShoppingCart className="h-5 w-5" />
             Carrinho ({count})
           </SheetTitle>
+          <SocialIconButton label="Fechar carrinho" onClick={() => setOpen(false)}><X /></SocialIconButton>
         </SheetHeader>
 
         {isLoading ? (

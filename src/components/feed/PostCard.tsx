@@ -14,6 +14,7 @@ import { RarityContext } from "@/lib/rarityContext";
 import { toast } from "sonner";
 import { LazyThumb } from "@/components/ui/lazy-thumb";
 import { useQueryClient } from "@tanstack/react-query";
+import { SocialIconButton } from "@/components/ui/social-icon-button";
 
 // Helper to validate UUID format (prevents API calls with mock post IDs like "1", "2")
 const isValidUUID = (id: string): boolean => {
@@ -195,7 +196,7 @@ export const PostCard = ({ post }: PostCardProps) => {
   return (
     <>
     <article
-      className={cn("border-b border-border animate-fade-in", post.collectionItemId && "cursor-pointer")}
+      className={cn("border-b border-border social-page-enter", post.collectionItemId && "cursor-pointer")}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest("button, a, [role='button'], [data-user-link]")) return;
         void openCollectible();
@@ -239,41 +240,43 @@ export const PostCard = ({ post }: PostCardProps) => {
 
       {/* Actions - hide for curiosity posts */}
       {!isCuriosity && (
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-4">
-            <button 
+        <div className="flex items-center justify-between px-2 py-1">
+          <div className="flex items-center gap-0.5">
+            <SocialIconButton
               onClick={handleLike}
-              className="transition-transform active:scale-90"
+              label={liked ? "Descurtir" : "Curtir"}
+              aria-pressed={liked}
               disabled={!canInteract}
             >
               <Heart 
                 className={cn(
                   "h-6 w-6",
-                  liked ? "fill-destructive text-destructive" : "text-foreground"
+                  liked ? "social-like-pop fill-destructive text-destructive" : "text-foreground"
                 )} 
               />
-            </button>
-            <button 
+            </SocialIconButton>
+            <SocialIconButton
               onClick={handleComment}
-              className="transition-transform active:scale-90"
+              label="Comentários"
             >
               <MessageCircle className="h-6 w-6" />
-            </button>
-            <button 
+            </SocialIconButton>
+            <SocialIconButton
               onClick={handleShare}
-              className="transition-transform active:scale-90"
+              label="Compartilhar"
             >
               <Send className="h-6 w-6" />
-            </button>
+            </SocialIconButton>
           </div>
-          <button 
+          <SocialIconButton
             onClick={handleSave}
-            className="transition-transform active:scale-90"
+            label={saved ? "Remover dos salvos" : "Salvar"}
+            aria-pressed={saved}
           >
             <Bookmark 
               className={cn("h-6 w-6", saved && "fill-foreground")} 
             />
-          </button>
+          </SocialIconButton>
         </div>
       )}
 
@@ -281,7 +284,7 @@ export const PostCard = ({ post }: PostCardProps) => {
       {!isCuriosity && likeCount > 0 && (
         <div className="px-4">
           <p className="text-sm font-semibold">
-            {likeCount.toLocaleString()} likes
+            {likeCount.toLocaleString()} curtidas
           </p>
         </div>
       )}
