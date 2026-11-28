@@ -1868,6 +1868,7 @@ export type Database = {
         }[]
       }
       check_email_exists: { Args: { p_email: string }; Returns: Json }
+      current_user_conversation_ids: { Args: never; Returns: string[] }
       delete_account_data: { Args: { p_user_id: string }; Returns: undefined }
       find_or_create_conversation: {
         Args: { other_user_id: string }

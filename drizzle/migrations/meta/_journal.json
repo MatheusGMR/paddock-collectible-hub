@@ -15,6 +15,13 @@
       "when": 1795894453783,
       "tag": "0001_senn_private_personalization_and_owner_management",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795895963463,
+      "tag": "0002_secure_selected_membership_ml_subscription_and_photo_policies",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,9 @@
 # Project decisions
 
+- Create conversation membership only through the authenticated direct-conversation RPC; allow clients to update only read timestamps, so they cannot join or move into someone else's conversation.
+- Use a caller-scoped security-definer membership lookup for participant reads, with authenticated-only execution, to avoid recursive participant policies without leaking unrelated conversations.
+- Keep direct ML data access and subscription updates service-only, and bind collection-image updates to the stored uploader, so browser clients cannot change shared intelligence, entitlements, or another user's files.
+
 - Keep Senn operational access in a service-managed operator table, separate from general admin roles, and enforce it in RLS and JWT-authenticated functions; never expose pairing credentials through persistent browser storage.
 - Keep Senn preferences, wishes and offers user-scoped, and require verified group participation and group consent before matching; this prevents cross-user and cross-group disclosures.
 - Keep Senn WhatsApp transport disabled until the owner's real provider connector is linked; never simulate a connected session or generate placeholder pairing QR codes.

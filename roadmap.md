@@ -15,3 +15,5 @@
 - [x] Salvar preferências e lista de desejos privadas por usuário.
 - [ ] Vincular o serviço Evolution API do X-Mental e ativar QR Code, sincronização e alertas de grupos; aguarda a chave que o proprietário adicionará depois.
 - [x] Verificar isolamento entre usuários e acesso exclusivo aos controles.
+- [x] Corrigir os seis alertas selecionados sobre participantes, dados da IA, assinaturas e alteração de fotos; permissões verificadas no banco e seis testes isolados aprovados.
+- [ ] Resolver os cinco alertas selecionados sobre leitura de perfis, coleções, posts, curtidas e comentários; aguarda confirmação sobre preservar ou limitar a visibilidade pública.
