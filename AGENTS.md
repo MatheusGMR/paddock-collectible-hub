@@ -1,5 +1,7 @@
 # Project decisions
 
+- Send signed-out browser homepage visitors to the static presentation only after session restoration; preserve installed-app login, OAuth callbacks and listing deep links to avoid redirect loops or mounting collector flows prematurely.
+
 - Generate public brand/model catalog HTML and sitemap from anonymous-readable active listings at build time, preserving a public snapshot for offline builds; crawlers must receive content without React or access to private collections.
 - Keep catalog prices labelled as seller asking prices and never replace missing product photos with stock or placeholder imagery; listing details remain the source for current availability and checkout.
 

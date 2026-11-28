@@ -22,6 +22,7 @@ import { BiometricPrompt } from "@/components/auth/BiometricPrompt";
 import { usePageTracking } from "@/hooks/usePageTracking";
 import { Loader2 } from "lucide-react";
 import { preloadRoute } from "@/lib/routePreload";
+import { visitorHomeDestination } from "@/lib/visitorHome";
 
 // Lazy-loaded route components for code splitting
 const Index = lazy(() => import("./pages/Index"));
@@ -329,6 +330,7 @@ const AppContent = () => {
   const location = useLocation();
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const isInstalledApp = Capacitor.isNativePlatform() || window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
   // Warm common tabs only after login, without loading the scanner/camera on idle.
   useEffect(() => {
@@ -340,7 +342,8 @@ const AppContent = () => {
   
   // Skip splash for public-facing routes (listing, store, privacy)
   const publicViewRoutes = ["/listing", "/store", "/privacy", "/instalar", "/conheca"];
-  const isPublicView = publicViewRoutes.some(r => location.pathname.startsWith(r));
+  const isBrowserHome = location.pathname === "/" && !isInstalledApp;
+  const isPublicView = isBrowserHome || publicViewRoutes.some(r => location.pathname.startsWith(r));
   
   const [showSplash, setShowSplash] = useState(!isPublicView);
   const [initialAuthChecked, setInitialAuthChecked] = useState(isPublicView);
@@ -362,6 +365,15 @@ const AppContent = () => {
       return false;
     }
   })()).current;
+
+  const visitorDestination = visitorHomeDestination({
+    pathname: location.pathname, search: location.search, hash: location.hash,
+    native: Capacitor.isNativePlatform(), standalone: isInstalledApp,
+    loading, signedIn: Boolean(user), oauthCallback: hasOAuthCallbackParams,
+  });
+  useEffect(() => {
+    if (visitorDestination) window.location.replace(visitorDestination);
+  }, [visitorDestination]);
 
   // Support links opened as /?listing=<id> (used by WhatsApp OG redirect)
   useEffect(() => {
@@ -387,23 +399,27 @@ const AppContent = () => {
         // Allow public routes without auth
         const publicRoutes = ["/auth", "/store", "/listing", "/privacy", "/instalar", "/conheca"];
         const isPublicRoute = publicRoutes.some(r => location.pathname.startsWith(r));
-        if (!isPublicRoute && !hasOAuthCallbackParams) {
+        if (!isPublicRoute && !hasOAuthCallbackParams && !visitorDestination) {
           navigate("/auth", { replace: true });
         }
       }
     }
-  }, [showSplash, loading, user, navigate, initialAuthChecked, location.pathname, hasOAuthCallbackParams]);
+  }, [showSplash, loading, user, navigate, initialAuthChecked, location.pathname, hasOAuthCallbackParams, visitorDestination]);
 
   // Handle sign out - redirect to auth when user becomes null AFTER initial check
   useEffect(() => {
     if (initialAuthChecked && !loading && !user) {
       const publicRoutes = ["/auth", "/store", "/listing", "/privacy", "/instalar", "/conheca"];
       const isPublicRoute = publicRoutes.some(r => location.pathname.startsWith(r));
-      if (!isPublicRoute && !hasOAuthCallbackParams) {
+      if (!isPublicRoute && !hasOAuthCallbackParams && !visitorDestination) {
         navigate("/auth", { replace: true });
       }
     }
-  }, [user, loading, initialAuthChecked, navigate, location.pathname, hasOAuthCallbackParams]);
+  }, [user, loading, initialAuthChecked, navigate, location.pathname, hasOAuthCallbackParams, visitorDestination]);
+
+  // Never mount the collector feed, camera, or subscription gates while deciding
+  // whether an anonymous browser visitor should see the standalone presentation.
+  if (visitorDestination || (isBrowserHome && loading)) return <RouteFallback />;
 
   return (
     <>

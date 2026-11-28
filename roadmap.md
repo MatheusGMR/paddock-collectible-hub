@@ -23,3 +23,4 @@
 - [x] Criar catálogo público por marca e modelo com anúncios públicos, preços e fotos disponíveis, HTML indexável e sitemap.
 - [x] Verificar navegação do catálogo sem login em celular e computador.
 - [ ] Completar fotos de 13 anúncios com imagens provisórias; aguarda fotos reais dos anunciantes ou do proprietário.
+- [x] Corrigir idioma da home e mostrar apresentação aos visitantes sem interromper sessões, app instalado ou links de login e anúncios; nove testes e navegação autenticada verificados.
