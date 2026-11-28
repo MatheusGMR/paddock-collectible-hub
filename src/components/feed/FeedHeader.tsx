@@ -43,10 +43,11 @@ export const FeedHeader = () => {
 
   return (
     <>
-      <AppHeader title={<PaddockLogo variant="wordmark" size={30} />} actions={<>
+      <AppHeader centered title={<PaddockLogo variant="wordmark" size={30} />} leading={
           <Button asChild variant="socialIcon" size="icon" title="Notificações">
             <Link to="/notifications" aria-label="Notificações"><Heart strokeWidth={1.8} /></Link>
           </Button>
+        } actions={<>
           <SocialIconButton
             onClick={() => setMessagesOpen(true)}
             className="relative"
