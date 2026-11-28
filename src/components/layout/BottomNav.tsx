@@ -8,8 +8,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useScrollIdle } from "@/hooks/useScrollIdle";
 
 export const BottomNav = () => {
+  const isScrolling = useScrollIdle();
   const { t } = useLanguage();
   const { user } = useAuth();
   const { data: profile } = useQuery({
@@ -30,8 +32,8 @@ export const BottomNav = () => {
     { icon: User, label: t.nav.profile, path: "/profile" },
   ];
   return (
-    <nav aria-label="Navegação principal" className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background pb-safe">
-      <div className="mx-auto grid h-14 max-w-2xl grid-cols-5 items-center px-2">
+    <nav aria-label="Navegação principal" className="pointer-events-none fixed bottom-0 left-0 right-0 z-50 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
+      <div className="footer-island pointer-events-auto mx-auto grid h-14 max-w-2xl grid-cols-5 items-center px-2" data-scrolling={isScrolling ? "true" : "false"}>
         {navItems.map((item) => (
           <Tooltip key={item.path} delayDuration={500}>
           <TooltipTrigger asChild>

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 
-/** How long the screen must stay still before the header island grows back. */
+/** How long the screen must stay still before the footer island grows back. */
 export const SCROLL_IDLE_MS = 170;
 
 /**
- * Pure rule behind the header island: the bar stays compact while a scroll
+ * Pure rule behind the footer island: the bar stays compact while a scroll
  * happened inside the idle window, and expands again once it has passed.
  */
 export const isScrollActiveAt = (

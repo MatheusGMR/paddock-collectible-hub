@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { isScrollActiveAt, SCROLL_IDLE_MS } from "../hooks/useScrollIdle";
 
-describe("header island scroll behaviour", () => {
+describe("footer island scroll behaviour", () => {
   it("stays expanded before the user scrolls", () => {
     expect(isScrollActiveAt(0, 1000)).toBe(false);
   });
