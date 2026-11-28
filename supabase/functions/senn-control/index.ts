@@ -2,9 +2,11 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { canManageSenn } from "../_shared/sennRules.ts";
+import { sennPageRange, sennReportSources } from "../_shared/sennAdminQuery.ts";
 
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("status") }),
+  z.object({ action: z.literal("report"), report: z.enum(["readings", "alerts", "preferences", "wishes", "events"]), page: z.number().int().min(0).max(10000).default(0), page_size: z.number().int().min(1).max(100).default(25), search: z.string().max(120).default(""), user_id: z.string().uuid().optional(), group_id: z.string().uuid().optional(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }),
   z.object({ action: z.literal("settings"), instance_name: z.string().regex(/^[a-zA-Z0-9_-]{1,60}$/), paused: z.boolean() }),
   z.object({ action: z.literal("connect") }),
   z.object({ action: z.literal("group"), id: z.string().uuid(), consent_confirmed: z.boolean(), enabled: z.boolean() }),
@@ -35,6 +37,20 @@ Deno.serve(async (req) => {
     const parsed = schema.safeParse(body);
     if (!parsed.success) return reply({ error: "Confira os dados informados." }, 400);
     const input = parsed.data;
+    if (input.action === "report") {
+      if ((input.from && !Number.isFinite(Date.parse(input.from))) || (input.to && !Number.isFinite(Date.parse(input.to))) || (input.from && input.to && input.from > input.to)) return reply({ error: "Confira o período informado." }, 400);
+      const source = sennReportSources[input.report];
+      let query = db.from(source.table).select(source.columns, { count: "exact" }).order(source.date, { ascending: false }).order(input.report === "preferences" ? "user_id" : "id", { ascending: false });
+      if (input.user_id && input.report !== "readings") query = query.eq(input.report === "events" ? "actor_user_id" : "user_id", input.user_id);
+      if (input.group_id && ["readings", "alerts"].includes(input.report)) query = query.eq("group_id", input.group_id);
+      if (input.search.trim()) query = query.ilike(source.search, `%${input.search.trim().replace(/[%_\\]/g, "")}%`);
+      if (input.from) query = query.gte(source.date, input.from + "T00:00:00.000Z");
+      if (input.to) query = query.lt(source.date, new Date(Date.parse(input.to + "T00:00:00Z") + 86400000).toISOString());
+      const [start, end] = sennPageRange(input.page, input.page_size);
+      const { data, error, count } = await query.range(start, end);
+      if (error) throw error;
+      return reply({ rows: data, total: count ?? 0, page: input.page, page_size: input.page_size });
+    }
     if (input.action === "status") {
       const results = await Promise.all([
         db.from("senn_settings").select("*").eq("id", 1).single(),
@@ -42,14 +58,15 @@ Deno.serve(async (req) => {
         db.from("senn_events").select("id,action,summary,created_at").order("created_at", { ascending: false }).limit(100),
         db.from("senn_group_memberships").select("id,user_id,group_id,verified_at"),
         db.from("profiles").select("user_id,username").order("username"),
+        ...["senn_readings", "senn_alerts", "senn_preferences", "senn_wishes"].map(table => db.from(table).select("*", { count: "exact", head: true })),
       ]);
       const error = results.find((result) => result.error)?.error;
       if (error) throw error;
-      return reply({ settings: results[0].data, groups: results[1].data, events: results[2].data, memberships: results[3].data, users: results[4].data, connection: { configured: false, connected: false, reason: "Conexão Evolution API ainda não vinculada ao Paddock." } });
+      return reply({ settings: results[0].data, groups: results[1].data, events: results[2].data, memberships: results[3].data, users: results[4].data, totals: { readings: results[5].count ?? 0, alerts: results[6].count ?? 0, preferences: results[7].count ?? 0, wishes: results[8].count ?? 0 }, connection: { configured: false, connected: false, reason: "Provedor WhatsApp ainda não conectado diretamente a este Paddock." } });
     }
     // Pairing is deliberately unavailable until the owner's actual provider is linked.
     // Never display a fabricated QR code or mark a WhatsApp session as connected.
-    if (input.action === "connect") return reply({ error: "Vincule o serviço Evolution API do Senn para gerar o QR Code." }, 503);
+    if (input.action === "connect") return reply({ error: "Conecte um provedor WhatsApp diretamente ao Paddock para gerar o QR Code." }, 503);
     let summary = "";
     if (input.action === "settings") {
       if (!input.paused) return reply({ error: "Conecte o WhatsApp do Senn antes de iniciar o monitoramento." }, 409);

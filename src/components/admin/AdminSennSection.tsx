@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, History, QrCode, RefreshCw, Save, ShieldCheck, Unplug, Users } from "lucide-react";
+import { Bot, QrCode, RefreshCw, Save, ShieldCheck, Unplug, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { sennControl, useSennOperator } from "@/hooks/useSenn";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { AdminSennRecords } from "./AdminSennRecords";
 
 interface SennStatus {
   settings: { instance_name: string; paused: boolean };
@@ -18,6 +19,7 @@ interface SennStatus {
   memberships: { id: string; user_id: string; group_id: string }[];
   users: { user_id: string; username: string }[];
   connection: { configured: boolean; connected: boolean; reason: string };
+  totals: { readings: number; alerts: number; preferences: number; wishes: number };
 }
 
 export function AdminSennSection() {
@@ -30,7 +32,6 @@ export function AdminSennSection() {
   const [selectedUser, setSelectedUser] = useState("");
   const [selectedGroup, setSelectedGroup] = useState("");
   const [verified, setVerified] = useState(false);
-  const [filter, setFilter] = useState("");
   const queryKey = ["senn-admin", user?.id];
   const status = useQuery({ queryKey, enabled: isOperator, queryFn: () => sennControl<SennStatus>({ action: "status" }) });
   useEffect(() => { if (status.data) setInstanceName(status.data.settings.instance_name); }, [status.data]);
@@ -46,13 +47,13 @@ export function AdminSennSection() {
   if (status.isLoading) return <p className="text-muted-foreground">Carregando Senn…</p>;
   if (!status.data) return <div className="space-y-3"><p className="text-destructive">{status.error instanceof Error ? status.error.message : "Não foi possível acessar o Senn."}</p><Button variant="outline" onClick={() => status.refetch()}><RefreshCw /> Tentar novamente</Button></div>;
   const data = status.data;
-  const events = data.events.filter((event) => `${event.summary} ${event.action}`.toLocaleLowerCase("pt-BR").includes(filter.toLocaleLowerCase("pt-BR")));
   return <div className="space-y-8">
     <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-semibold flex items-center gap-2"><Bot className="text-primary" /> Senn</h2><p className="mt-1 text-sm text-muted-foreground flex items-center gap-1"><ShieldCheck className="h-4 w-4" /> Gestão exclusiva do proprietário</p></div><Button variant="outline" size="icon" title="Atualizar Senn" aria-label="Atualizar Senn" onClick={() => status.refetch()} disabled={status.isFetching}><RefreshCw className={status.isFetching ? "animate-spin" : ""} /></Button></div>
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">{[["Leituras", data.totals?.readings ?? 0], ["Alertas", data.totals?.alerts ?? 0], ["Preferências", data.totals?.preferences ?? 0], ["Desejos", data.totals?.wishes ?? 0]].map(([label, count]) => <div key={label} className="border-l border-border pl-4"><p className="text-2xl font-semibold">{count}</p><p className="text-sm text-muted-foreground">{label}</p></div>)}</div>
     <section className="grid gap-6 md:grid-cols-2 border-y border-border py-6">
       <div className="space-y-4"><h3 className="font-semibold flex items-center gap-2"><QrCode className="h-5 w-5 text-primary" /> WhatsApp</h3>
         <p className="text-sm text-muted-foreground flex items-center gap-2"><Unplug className="h-4 w-4" /> {data.connection.connected ? "Conectado" : "Aguardando conexão"}</p>
-        {!data.connection.configured && <p className="text-sm text-muted-foreground">O serviço Evolution API do X-Mental ainda precisa ser vinculado ao Paddock, com uma conexão própria para o Senn.</p>}
+        {!data.connection.configured && <p className="text-sm text-muted-foreground">A gestão e os registros ficam neste Paddock. Para receber mensagens reais dos grupos, falta conectar um provedor WhatsApp diretamente aqui.</p>}
         <div className="space-y-2"><Label htmlFor="senn-instance">Nome da conexão</Label><Input id="senn-instance" value={instanceName} maxLength={60} onChange={(e) => setInstanceName(e.target.value)} /></div>
         <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy || !/^[a-zA-Z0-9_-]{1,60}$/.test(instanceName)} onClick={() => mutate({ action: "settings", instance_name: instanceName, paused: data.settings.paused })}><Save /> Salvar conexão</Button><Button disabled={busy || !data.connection.configured} onClick={() => mutate({ action: "connect" })}><QrCode /> Gerar QR Code</Button></div>
       </div>
@@ -65,6 +66,6 @@ export function AdminSennSection() {
       {data.memberships.map((m) => <div key={m.id} className="flex items-center justify-between gap-2 text-sm"><span className="break-words">@{data.users.find((u) => u.user_id === m.user_id)?.username ?? "Conta excluída"} · {data.groups.find((g) => g.id === m.group_id)?.name}</span><Button size="sm" variant="ghost" disabled={busy} onClick={() => mutate({ action: "membership", group_id: m.group_id, user_id: m.user_id, verified: false })}>Revogar</Button></div>)}
       </div>}
     </section>
-    <section className="space-y-3"><h3 className="font-semibold flex items-center gap-2"><History className="h-5 w-5 text-primary" /> Histórico operacional</h3><Input aria-label="Filtrar histórico do Senn" placeholder="Buscar no histórico" value={filter} onChange={(e) => setFilter(e.target.value)} /><div className="divide-y divide-border">{events.map((event) => <div key={event.id} className="py-3"><p className="text-sm break-words">{event.summary}</p><p className="text-xs text-muted-foreground mt-1">{new Date(event.created_at).toLocaleString("pt-BR")}</p></div>)}</div>{!events.length && <p className="text-sm text-muted-foreground">Nenhum registro encontrado.</p>}<p className="text-xs text-muted-foreground">Últimos 100 registros. Conversas pessoais dos grupos não são exibidas aqui.</p></section>
+    <AdminSennRecords users={data.users} groups={data.groups} />
   </div>;
 }

@@ -1611,6 +1611,53 @@ export type Database = {
           },
         ]
       }
+      senn_readings: {
+        Row: {
+          created_at: string
+          group_id: string
+          id: string
+          manufacturer: string | null
+          message_key: string
+          model: string | null
+          outcome: string
+          price_brl: number | null
+          scale: string | null
+          summary: string
+        }
+        Insert: {
+          created_at?: string
+          group_id: string
+          id?: string
+          manufacturer?: string | null
+          message_key: string
+          model?: string | null
+          outcome?: string
+          price_brl?: number | null
+          scale?: string | null
+          summary: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          id?: string
+          manufacturer?: string | null
+          message_key?: string
+          model?: string | null
+          outcome?: string
+          price_brl?: number | null
+          scale?: string | null
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "senn_readings_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "senn_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       senn_settings: {
         Row: {
           id: number

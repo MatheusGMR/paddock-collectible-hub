@@ -13,7 +13,7 @@
 - [ ] Validar exclusão real completa e cancelamento Stripe em conta descartável autorizada; nenhuma conta real foi excluída no teste.
 - [x] Criar gestão do Senn exclusiva do proprietário, com controles e histórico.
 - [x] Salvar preferências e lista de desejos privadas por usuário.
-- [ ] Vincular o serviço Evolution API do X-Mental e ativar QR Code, sincronização e alertas de grupos; aguarda a chave que o proprietário adicionará depois.
+- [ ] Conectar provedor WhatsApp diretamente neste Paddock e ativar QR Code, sincronização e alertas de grupos; aguarda credenciais do proprietário, sem dependência de outro projeto.
 - [x] Verificar isolamento entre usuários e acesso exclusivo aos controles.
 - [x] Corrigir os seis alertas selecionados sobre participantes, dados da IA, assinaturas e alteração de fotos; permissões verificadas no banco e seis testes isolados aprovados.
 - [ ] Resolver os cinco alertas selecionados sobre leitura de perfis, coleções, posts, curtidas e comentários; aguarda confirmação sobre preservar ou limitar a visibilidade pública.
@@ -24,3 +24,5 @@
 - [x] Verificar navegação do catálogo sem login em celular e computador.
 - [ ] Completar fotos de 13 anúncios com imagens provisórias; aguarda fotos reais dos anunciantes ou do proprietário.
 - [x] Corrigir idioma da home e mostrar apresentação aos visitantes sem interromper sessões, app instalado ou links de login e anúncios; nove testes e navegação autenticada verificados.
+- [x] Ampliar painel da Senn neste Paddock com histórico de leituras, alertas, preferências e desejos, filtros e paginação exclusivos do proprietário.
+- [x] Verificar acesso do proprietário com preferência real e busca, bloqueio de visitantes e regras de acesso exclusivas; manter transporte WhatsApp pendente sem simulação.
