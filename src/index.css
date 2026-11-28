@@ -269,6 +269,12 @@
     height: var(--scanner-height, 100dvh);
   }
 
+  html[data-scanner-open],
+  html[data-scanner-open] body {
+    height: var(--scanner-height, 100dvh);
+    min-height: var(--scanner-height, 100dvh);
+  }
+
   .scanner-camera-layer {
     touch-action: none;
     -webkit-user-select: none;

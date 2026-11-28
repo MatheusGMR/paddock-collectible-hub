@@ -271,6 +271,9 @@ export const ScannerView = () => {
       html.style.setProperty("--scanner-height", `${size.height}px`);
     };
     resize();
+    // The document itself must span the whole screen: if it stops short of the
+    // bottom safe area, iOS paints its background over the camera there.
+    html.dataset.scannerOpen = "true";
     html.style.overflow = "hidden";
     body.style.overflow = "hidden";
     window.addEventListener("resize", resize);
@@ -280,6 +283,7 @@ export const ScannerView = () => {
       html.style.overflow = previous.htmlOverflow;
       body.style.overflow = previous.bodyOverflow;
       html.style.removeProperty("--scanner-height");
+      delete html.dataset.scannerOpen;
       window.removeEventListener("resize", resize);
       window.visualViewport?.removeEventListener("resize", resize);
     };
