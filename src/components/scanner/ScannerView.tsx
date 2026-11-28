@@ -364,10 +364,8 @@ export const ScannerView = () => {
   // Show tips only after camera successfully initializes
   useEffect(() => {
     if (cameraActive && !cameraError && !isInitializing) {
-      const timer = setTimeout(() => {
-        startScreenTips("scanner");
-      }, 1000);
-      return () => clearTimeout(timer);
+      // Scanner step-by-step tips disabled: they blocked the camera controls.
+      void startScreenTips;
     }
   }, [cameraActive, cameraError, isInitializing, startScreenTips]);
 
@@ -2417,7 +2415,7 @@ export const ScannerView = () => {
           disableRemotePlayback
           tabIndex={-1}
           style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center center', backgroundColor: '#000' }}
-          className={`no-media-controls absolute top-0 left-0 w-full h-full object-contain transition-opacity duration-200 ${
+          className={`no-media-controls absolute top-0 left-0 w-full h-full object-cover transition-opacity duration-200 ${
             cameraActive && !useCameraPreview && !capturedImage && !videoPreviewUrl ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         />

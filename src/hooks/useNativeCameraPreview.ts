@@ -77,8 +77,11 @@ export const useNativeCameraPreview = () => {
         className: "camera-preview",
         disableAudio: true,
         storeToFile: false,
-        // 4:3 is the sensor's native frame: widest field of view, same framing as the photo.
-        aspectRatio: "4:3",
+        // Fill the whole screen (header to footer), like the native iOS camera.
+        x: 0,
+        y: 0,
+        width,
+        height,
         initialZoomLevel: 1,
         positioning: "center",
         enableOpacity: true,
