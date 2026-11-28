@@ -1034,6 +1034,8 @@ export const ScannerView = () => {
     }
   }, [facingMode, toast, t]);
 
+  const previewCaptureBusyRef = useRef(false);
+
   const stopCamera = useCallback(() => {
     console.log("[Scanner] Stopping camera");
     
@@ -1070,6 +1072,9 @@ export const ScannerView = () => {
 
   // Capture photo using camera-preview (embedded native camera)
   const captureCameraPreviewPhoto = useCallback(async () => {
+    if (previewCaptureBusyRef.current) return;
+    previewCaptureBusyRef.current = true;
+    setTimeout(() => { previewCaptureBusyRef.current = false; }, 1500);
     console.log("[Scanner] Capturing via camera-preview...");
     
     // FREE MEMORY: Clear previous scan data before new capture (prevents iOS WebView memory pressure)

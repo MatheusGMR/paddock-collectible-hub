@@ -11,6 +11,12 @@ export interface NativeCameraPreviewResult {
  * This provides a live camera feed rendered behind the WebView for an immersive experience
  * Includes setFocus support for tap-to-focus
  */
+const withTimeout = <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> =>
+  Promise.race([
+    promise,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${label} timeout`)), ms)),
+  ]);
+
 export const useNativeCameraPreview = () => {
   const isNative = Capacitor.isNativePlatform();
   const isStartedRef = useRef(false);
@@ -42,7 +48,7 @@ export const useNativeCameraPreview = () => {
       if (isStartedRef.current) {
         console.log("[CameraPreview] Restarting existing preview session...");
         try {
-          await CameraPreview.stop();
+          await withTimeout(CameraPreview.stop(), 2500, "stop");
         } catch (stopError) {
           console.warn("[CameraPreview] Stop before restart failed:", stopError);
         }
@@ -81,20 +87,26 @@ export const useNativeCameraPreview = () => {
 
       console.log("[CameraPreview] Starting with options:", JSON.stringify({ width, height, platform }));
 
-      const startedBounds = await CameraPreview.start(options);
+      const startedBounds = await withTimeout(CameraPreview.start(options), 8000, "start");
+      // The native session is live from here on: mark it so capture/stop always work,
+      // even if the optional sizing/zoom calls below fail.
+      isStartedRef.current = true;
       console.log("[CameraPreview] Started bounds:", JSON.stringify(startedBounds));
 
       // The plugin fits a 9:16 preview inside tall iPhones by default, leaving
       // bands. Fill the viewport once with its native aspect-fill layer instead.
+      try {
       if (width > 0 && height > 0) {
         // Explicit dimensions must differ from UIScreen bounds: otherwise the
         // plugin runs its 9:16 contain calculation again and leaves bands.
         // One extra point is imperceptible but bypasses that second fit.
-        await CameraPreview.setPreviewSize({ x: -1, y: -1, width: width + 1, height: height + 1 });
+        await withTimeout(CameraPreview.setPreviewSize({ x: -1, y: -1, width: width + 1, height: height + 1 }), 2000, "setPreviewSize");
       }
-      await CameraPreview.setZoom({ level: 1, ramp: false, autoFocus: true });
+      await withTimeout(CameraPreview.setZoom({ level: 1, ramp: false, autoFocus: true }), 2000, "setZoom");
+      } catch (adjustError) {
+        console.warn("[CameraPreview] Optional preview adjustments failed:", adjustError);
+      }
 
-      isStartedRef.current = true;
       console.log("[CameraPreview] Camera preview started successfully", startedBounds);
       return true;
     } catch (error) {
@@ -107,14 +119,10 @@ export const useNativeCameraPreview = () => {
   const stop = useCallback(async (): Promise<void> => {
     if (!isNative) return;
 
-    if (!isStartedRef.current) {
-      console.log("[CameraPreview] Not started, skipping stop");
-      return;
-    }
-
     try {
       console.log("[CameraPreview] Stopping camera preview...");
-      await CameraPreview.stop();
+      // Always attempt to stop: a half-started session must never stay alive behind the UI.
+      await withTimeout(CameraPreview.stop(), 2500, "stop");
       isStartedRef.current = false;
       console.log("[CameraPreview] Camera preview stopped");
     } catch (error) {
@@ -141,7 +149,7 @@ export const useNativeCameraPreview = () => {
         quality: 90,
       };
 
-      const result = await CameraPreview.capture(options);
+      const result = await withTimeout(CameraPreview.capture(options), 6000, "capture");
 
       if (!result.value) {
         console.error("[CameraPreview] No image data returned");
