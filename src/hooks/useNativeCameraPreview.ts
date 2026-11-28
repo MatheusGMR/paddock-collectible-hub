@@ -77,8 +77,8 @@ export const useNativeCameraPreview = () => {
         className: "camera-preview",
         disableAudio: true,
         storeToFile: false,
-        // Request a 16:9 camera session; size the preview separately to the full viewport.
-        aspectRatio: "16:9",
+        // 4:3 is the sensor's native frame: widest field of view, same framing as the photo.
+        aspectRatio: "4:3",
         initialZoomLevel: 1,
         positioning: "center",
         enableOpacity: true,
@@ -93,15 +93,8 @@ export const useNativeCameraPreview = () => {
       isStartedRef.current = true;
       console.log("[CameraPreview] Started bounds:", JSON.stringify(startedBounds));
 
-      // The plugin fits a 9:16 preview inside tall iPhones by default, leaving
-      // bands. Fill the viewport once with its native aspect-fill layer instead.
       try {
-      if (width > 0 && height > 0) {
-        // Explicit dimensions must differ from UIScreen bounds: otherwise the
-        // plugin runs its 9:16 contain calculation again and leaves bands.
-        // One extra point is imperceptible but bypasses that second fit.
-        await withTimeout(CameraPreview.setPreviewSize({ x: -1, y: -1, width: width + 1, height: height + 1 }), 2000, "setPreviewSize");
-      }
+      // Show the full sensor frame (no aspect-fill crop) so the preview matches the real capture.
       await withTimeout(CameraPreview.setZoom({ level: 1, ramp: false, autoFocus: true }), 2000, "setZoom");
       } catch (adjustError) {
         console.warn("[CameraPreview] Optional preview adjustments failed:", adjustError);
