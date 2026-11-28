@@ -31,3 +31,4 @@
 - Apply scroll-idle scaling only to the BottomNav inner island, with safe-area spacing and reduced-motion rules in global CSS; keep AppHeader untransformed so headers and camera overlays remain stable.
 - Render the scanner in a body portal with a locked page and shared fullscreen viewport measurements; reapply native preview bounds after start/flip to bypass the camera plugin's aspect-fit sizing, and serialize low-resolution web detections so controls remain responsive.
 - Route every scanner shutter (camera-preview, web video, native fallback) through `useQueuedCapture` and fire `CaptureButton` on pointer-down; a tap while the camera starts is queued and fired once, so the first tap is never dropped.
+- Hide moderated (blocked) collectors from others through RLS on profiles, posts and user_collection using `blocked_user_ids()`, and change blocks only through the operator-only `senn-control` function with an audit event; blocking hides data and never deletes it.

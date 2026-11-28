@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { canManageSenn } from "../_shared/sennRules.ts";
+import { profileExposures } from "../_shared/profileExposure.ts";
 import { sennPageRange, sennReportSources } from "../_shared/sennAdminQuery.ts";
 
 const schema = z.discriminatedUnion("action", [
@@ -9,6 +10,8 @@ const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("report"), report: z.enum(["readings", "alerts", "preferences", "wishes", "events"]), page: z.number().int().min(0).max(10000).default(0), page_size: z.number().int().min(1).max(100).default(25), search: z.string().max(120).default(""), user_id: z.string().uuid().optional(), group_id: z.string().uuid().optional(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }),
   z.object({ action: z.literal("settings"), instance_name: z.string().regex(/^[a-zA-Z0-9_-]{1,60}$/), paused: z.boolean() }),
   z.object({ action: z.literal("connect") }),
+  z.object({ action: z.literal("profiles"), page: z.number().int().min(0).max(10000).default(0), search: z.string().max(60).default(""), filter: z.enum(["all", "exposed", "blocked"]).default("all") }),
+  z.object({ action: z.literal("moderate"), user_id: z.string().uuid(), blocked: z.boolean(), reason: z.string().trim().max(200).default("") }),
   z.object({ action: z.literal("group"), id: z.string().uuid(), consent_confirmed: z.boolean(), enabled: z.boolean() }),
   z.object({ action: z.literal("membership"), group_id: z.string().uuid(), user_id: z.string().uuid(), verified: z.boolean() }),
 ]);
@@ -51,6 +54,21 @@ Deno.serve(async (req) => {
       if (error) throw error;
       return reply({ rows: data, total: count ?? 0, page: input.page, page_size: input.page_size });
     }
+    if (input.action === "profiles") {
+      const [{ data: people, error }, { data: moderation, error: modError }] = await Promise.all([
+        db.from("profiles").select("user_id,username,avatar_url,bio,city,phone,document_number,address_street,address_zip,is_seller,created_at").order("created_at", { ascending: false }).limit(5000),
+        db.from("user_moderation").select("user_id,blocked,reason,updated_at"),
+      ]);
+      if (error || modError) throw error ?? modError;
+      const mods = new Map((moderation ?? []).map((row) => [row.user_id, row]));
+      const term = input.search.trim().toLowerCase().replace(/^@/, "");
+      const all = (people ?? []).map((person) => {
+        const mod = mods.get(person.user_id);
+        return { user_id: person.user_id, username: person.username, avatar_url: person.avatar_url, city: person.city, is_seller: person.is_seller, created_at: person.created_at, exposures: profileExposures(person), blocked: Boolean(mod?.blocked), reason: mod?.reason ?? null, moderated_at: mod?.updated_at ?? null };
+      }).filter((row) => (!term || row.username.toLowerCase().includes(term)) && (input.filter === "all" || (input.filter === "blocked" ? row.blocked : row.exposures.length > 0)));
+      const [start, end] = sennPageRange(input.page, 25);
+      return reply({ rows: all.slice(start, end + 1), total: all.length, exposed: all.filter((row) => row.exposures.length && !row.blocked).length, page: input.page });
+    }
     if (input.action === "status") {
       const results = await Promise.all([
         db.from("senn_settings").select("*").eq("id", 1).single(),
@@ -89,6 +107,15 @@ Deno.serve(async (req) => {
         : await db.from("senn_group_memberships").delete().eq("user_id", input.user_id).eq("group_id", input.group_id);
       if (result.error) throw result.error;
       summary = `${group.name}: participação ${input.verified ? "confirmada" : "revogada"}.`;
+    }
+    if (input.action === "moderate") {
+      if (input.user_id === identity.user.id) return reply({ error: "Você não pode bloquear o seu próprio perfil." }, 400);
+      const { data: person, error: personError } = await db.from("profiles").select("username").eq("user_id", input.user_id).maybeSingle();
+      if (personError) throw personError;
+      if (!person) return reply({ error: "Perfil não encontrado." }, 404);
+      const { error } = await db.from("user_moderation").upsert({ user_id: input.user_id, blocked: input.blocked, reason: input.reason || null, updated_by: identity.user.id, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+      if (error) throw error;
+      summary = `@${person.username}: perfil ${input.blocked ? "bloqueado" : "desbloqueado"}${input.reason ? ` (${input.reason})` : ""}.`;
     }
     const { error: auditError } = await db.from("senn_events").insert({ actor_user_id: identity.user.id, action: input.action, summary });
     if (auditError) throw auditError;

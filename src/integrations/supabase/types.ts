@@ -1914,6 +1914,7 @@ export type Database = {
           name: string
         }[]
       }
+      blocked_user_ids: { Args: never; Returns: string[] }
       check_email_exists: { Args: { p_email: string }; Returns: Json }
       current_user_conversation_ids: { Args: never; Returns: string[] }
       delete_account_data: { Args: { p_user_id: string }; Returns: undefined }

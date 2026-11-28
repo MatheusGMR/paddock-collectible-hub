@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { AdminSennRecords } from "./AdminSennRecords";
+import { AdminSennProfiles } from "./AdminSennProfiles";
 
 interface SennStatus {
   settings: { instance_name: string; paused: boolean };
@@ -66,6 +67,7 @@ export function AdminSennSection() {
       {data.memberships.map((m) => <div key={m.id} className="flex items-center justify-between gap-2 text-sm"><span className="break-words">@{data.users.find((u) => u.user_id === m.user_id)?.username ?? "Conta excluída"} · {data.groups.find((g) => g.id === m.group_id)?.name}</span><Button size="sm" variant="ghost" disabled={busy} onClick={() => mutate({ action: "membership", group_id: m.group_id, user_id: m.user_id, verified: false })}>Revogar</Button></div>)}
       </div>}
     </section>
+    <AdminSennProfiles />
     <AdminSennRecords users={data.users} groups={data.groups} />
   </div>;
 }

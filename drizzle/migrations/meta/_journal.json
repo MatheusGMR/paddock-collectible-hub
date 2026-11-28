@@ -29,6 +29,20 @@
       "when": 1795897286480,
       "tag": "0003_senn_reading_history",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795907025457,
+      "tag": "0004_hide_blocked_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795907039713,
+      "tag": "0005_allow_visitor_operator_check",
+      "breakpoints": true
     }
   ]
 }
