@@ -37,6 +37,9 @@ import { App } from "@capacitor/app";
 import { resetBiometricPrompt } from "@/components/auth/BiometricPrompt";
 import { SubscriptionSheet } from "@/components/profile/SubscriptionSheet";
 import { DeleteAccountItem } from "@/components/profile/DeleteAccountItem";
+import { SennPreferences } from "@/components/senn/SennPreferences";
+import { useSennOperator } from "@/hooks/useSenn";
+import { Button } from "@/components/ui/button";
 
 declare const __WEB_BUILD_ID__: string;
 
@@ -49,6 +52,7 @@ export const SettingsSection = ({ onSignOut, isSeller }: SettingsSectionProps) =
   const { user } = useAuth();
   const { status, daysLeft } = useSubscription();
   const { isAdmin } = useAdmin();
+  const { isOperator: isSennOperator } = useSennOperator();
   const { resetAllTips } = useGuidedTips();
   const { toast } = useToast();
   const isMobile = useIsMobile();
@@ -239,6 +243,8 @@ export const SettingsSection = ({ onSignOut, isSeller }: SettingsSectionProps) =
       </motion.section>
 
       {/* Biometric */}
+      <SennPreferences />
+
       {biometricAvailable && (
         <>
           <Separator className="bg-border" />
@@ -348,6 +354,7 @@ export const SettingsSection = ({ onSignOut, isSeller }: SettingsSectionProps) =
           )}
 
           <DeleteAccountItem />
+          {isSennOperator && <Button variant="ghost" className="w-full h-auto justify-between rounded-none p-4" onClick={() => navigate("/admin/senn")}><span className="flex items-center gap-3"><Shield className="h-5 w-5 text-primary" /> Gestão do Senn</span><ChevronRight className="h-5 w-5 text-muted-foreground" /></Button>}
           <button onClick={handleSignOut} className="w-full flex items-center justify-between p-4 hover:bg-destructive/10 transition-colors group">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-full bg-destructive/10 flex items-center justify-center">

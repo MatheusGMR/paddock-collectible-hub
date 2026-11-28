@@ -8,6 +8,13 @@
       "when": 1792705410456,
       "tag": "0000_account_deletion_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795894453783,
+      "tag": "0001_senn_private_personalization_and_owner_management",
+      "breakpoints": true
     }
   ]
 }

@@ -11,3 +11,7 @@
 - [x] Implementar exclusão de conta, proteção de pedidos e limpeza de dados.
 - [x] Documentar exclusão em Privacidade e verificar confirmação autenticada e rejeição de pedidos inválidos.
 - [ ] Validar exclusão real completa e cancelamento Stripe em conta descartável autorizada; nenhuma conta real foi excluída no teste.
+- [ ] Criar gestão do Senn exclusiva do proprietário, com controles e histórico.
+- [ ] Salvar preferências e lista de desejos privadas por usuário.
+- [ ] Reaproveitar serviço Evolution API do X-Mental, com conexão própria do Senn e autorização dos grupos.
+- [ ] Verificar isolamento entre usuários e acesso exclusivo aos controles.

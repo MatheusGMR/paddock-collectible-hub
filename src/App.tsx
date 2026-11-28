@@ -31,6 +31,7 @@ const Notifications = lazy(() => import("./pages/Notifications"));
 const Profile = lazy(() => import("./pages/Profile"));
 const UserProfile = lazy(() => import("./pages/UserProfile"));
 const Admin = lazy(() => import("./pages/Admin"));
+const AdminSenn = lazy(() => import("./pages/AdminSenn"));
 const Auth = lazy(() => import("./pages/Auth"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ListingDetails = lazy(() => import("./pages/ListingDetails"));
@@ -414,6 +415,7 @@ const AppContent = () => {
             <Route path="/auth" element={<Auth />} />
             <Route path="/scanner" element={<Scanner />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/admin/senn" element={<AdminSenn />} />
             <Route path="/listing/:id" element={<ListingDetails />} />
             <Route path="/user/:userId" element={<UserProfile />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />

@@ -1404,6 +1404,275 @@ export type Database = {
         }
         Relationships: []
       }
+      senn_alerts: {
+        Row: {
+          body: string
+          created_at: string
+          group_id: string
+          id: string
+          message_key: string
+          price_brl: number | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          group_id: string
+          id?: string
+          message_key: string
+          price_brl?: number | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          group_id?: string
+          id?: string
+          message_key?: string
+          price_brl?: number | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "senn_alerts_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "senn_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "senn_alerts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      senn_events: {
+        Row: {
+          action: string
+          actor_user_id: string | null
+          created_at: string
+          id: string
+          summary: string
+        }
+        Insert: {
+          action: string
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          summary: string
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "senn_events_actor_user_id_fkey"
+            columns: ["actor_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      senn_group_memberships: {
+        Row: {
+          group_id: string
+          id: string
+          user_id: string
+          verified_at: string
+        }
+        Insert: {
+          group_id: string
+          id?: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          group_id?: string
+          id?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "senn_group_memberships_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "senn_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "senn_group_memberships_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      senn_groups: {
+        Row: {
+          consent_confirmed: boolean
+          created_at: string
+          enabled: boolean
+          id: string
+          name: string
+          remote_jid: string
+        }
+        Insert: {
+          consent_confirmed?: boolean
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          name: string
+          remote_jid: string
+        }
+        Update: {
+          consent_confirmed?: boolean
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          name?: string
+          remote_jid?: string
+        }
+        Relationships: []
+      }
+      senn_operators: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "senn_operators_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      senn_preferences: {
+        Row: {
+          alerts_enabled: boolean
+          brands: string[]
+          consent_at: string | null
+          manufacturers: string[]
+          preferred_name: string
+          scales: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          alerts_enabled?: boolean
+          brands?: string[]
+          consent_at?: string | null
+          manufacturers?: string[]
+          preferred_name?: string
+          scales?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          alerts_enabled?: boolean
+          brands?: string[]
+          consent_at?: string | null
+          manufacturers?: string[]
+          preferred_name?: string
+          scales?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "senn_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      senn_settings: {
+        Row: {
+          id: number
+          instance_name: string
+          paused: boolean
+          updated_at: string
+        }
+        Insert: {
+          id?: number
+          instance_name?: string
+          paused?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          instance_name?: string
+          paused?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      senn_wishes: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          id: string
+          manufacturer: string
+          max_price_brl: number | null
+          model: string
+          scale: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          manufacturer?: string
+          max_price_brl?: number | null
+          model: string
+          scale?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          manufacturer?: string
+          max_price_brl?: number | null
+          model?: string
+          scale?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "senn_wishes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       user_collection: {
         Row: {
           acquired_at: string | null
@@ -1660,6 +1929,7 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: never; Returns: boolean }
+      is_senn_operator: { Args: never; Returns: boolean }
       mark_push_clicked: { Args: { p_delivery_id: string }; Returns: undefined }
       record_ab_result: {
         Args: {

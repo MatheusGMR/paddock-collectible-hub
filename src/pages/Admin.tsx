@@ -43,10 +43,13 @@ import { AdminTriggersSection } from "@/components/admin/AdminTriggersSection";
 import { AdminMarketplaceSection } from "@/components/admin/AdminMarketplaceSection";
 import { AdminContentSection } from "@/components/admin/AdminContentSection";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSennOperator } from "@/hooks/useSenn";
+import { AdminSennSection } from "@/components/admin/AdminSennSection";
 
 const Admin = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { isOperator: isSennOperator } = useSennOperator();
   const { isAdmin, isLoading: isCheckingAdmin } = useAdmin();
   const { stats, isLoading: isLoadingStats, refetch: refetchStats } = useAdminStats();
   const { stats: subscriptionStats, isLoading: isLoadingSubs } = useAdminSubscriptionStats();
@@ -140,6 +143,7 @@ const Admin = () => {
               Push
             </TabsTrigger>
             <TabsTrigger value="users" className="text-xs px-3">Usuários</TabsTrigger>
+            {isSennOperator && <TabsTrigger value="senn" className="text-xs px-3 gap-1"><Bot className="h-3 w-3" />Senn</TabsTrigger>}
             <TabsTrigger value="market" className="text-xs px-3">Mercado</TabsTrigger>
             <TabsTrigger value="content" className="text-xs px-3">Conteúdo</TabsTrigger>
             <TabsTrigger value="analytics" className="text-xs px-3">Analytics</TabsTrigger>
@@ -304,6 +308,7 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="market" className="mt-4"><AdminMarketplaceSection /></TabsContent>
+          {isSennOperator && <TabsContent value="senn" className="mt-4"><AdminSennSection /></TabsContent>}
           <TabsContent value="content" className="mt-4"><AdminContentSection /></TabsContent>
 
           <TabsContent value="users" className="mt-4">

@@ -1,5 +1,9 @@
 # Project decisions
 
+- Keep Senn operational access in a service-managed operator table, separate from general admin roles, and enforce it in RLS and JWT-authenticated functions; never expose pairing credentials through persistent browser storage.
+- Keep Senn preferences, wishes and offers user-scoped, and require verified group participation and group consent before matching; this prevents cross-user and cross-group disclosures.
+- Keep Senn WhatsApp transport disabled until the owner's real provider connector is linked; never simulate a connected session or generate placeholder pairing QR codes.
+
 - Keep account deletion in a JWT-authenticated edge function with service-only transactional data cleanup and a shared confirmation item in both settings surfaces; keep the authenticated profile accessible after trial expiration so deletion never requires payment.
 
 - Keep each newly captured collection photo in `user_collection.original_image_url` and its chosen 4:3 presentation in `image_url`, so future adjustments can recover the full frame without changing other items.
