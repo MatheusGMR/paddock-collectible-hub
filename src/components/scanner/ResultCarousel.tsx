@@ -219,6 +219,7 @@ export const ResultCarousel = ({
   onComplete,
   onScanAgain,
   addedIndices,
+  skippedIndices,
   addedItemIds,
   mlVariantId,
 }: ResultCarouselProps) => {
@@ -237,14 +238,14 @@ export const ResultCarousel = ({
   const expandedAtDragStart = useRef(true);
 
   // Get remaining items (not added)
-  const remainingResults = results.filter((_, idx) => !addedIndices.has(idx));
+  const remainingResults = results.filter((_, idx) => !addedIndices.has(idx) && !skippedIndices.has(idx));
   const allProcessed = remainingResults.length === 0;
   const addedCount = addedIndices.size;
 
   // Map remaining results to their original indices
   const resultWithOriginalIndices = results
     .map((result, originalIndex) => ({ result, originalIndex }))
-    .filter(({ originalIndex }) => !addedIndices.has(originalIndex));
+    .filter(({ originalIndex }) => !addedIndices.has(originalIndex) && !skippedIndices.has(originalIndex));
 
   const scrollPrev = useCallback(() => {
     setSelectedIndex(prev => Math.max(0, prev - 1));
@@ -292,6 +293,12 @@ export const ResultCarousel = ({
 
   const handleSkip = (originalIndex: number) => {
     onSkip(originalIndex);
+    // Discarding the last pending item with nothing added closes the review
+    // and reopens the camera for a new capture.
+    if (remainingResults.length <= 1 && addedCount === 0) {
+      onScanAgain();
+      return;
+    }
     // Keep selectedIndex in bounds
     if (selectedIndex >= resultWithOriginalIndices.length - 1) {
       setSelectedIndex(Math.max(0, selectedIndex - 1));
