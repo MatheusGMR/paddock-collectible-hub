@@ -3,7 +3,6 @@ import { FeedHeader } from "@/components/feed/FeedHeader";
 import { PostCard } from "@/components/feed/PostCard";
 import { FeedNewsCard } from "@/components/feed/FeedNewsCard";
 import { PullToRefreshIndicator } from "@/components/feed/PullToRefreshIndicator";
-import { ChallengeProgressBar } from "@/components/challenge/ChallengeProgressBar";
 import { FeedContentFilter, FeedFilter } from "@/components/feed/FeedContentFilter";
 import { useFeedPosts, FeedPost } from "@/hooks/useFeedPosts";
 import { useFeaturedCuriosity } from "@/hooks/useFeaturedCuriosity";
@@ -182,8 +181,6 @@ const Index = () => {
         pullDistance={pullDistance} 
         isRefreshing={isRefreshing} 
       />
-      
-      <ChallengeProgressBar />
       
       <FeedContentFilter value={feedFilter} onChange={handleFilterChange} />
       
