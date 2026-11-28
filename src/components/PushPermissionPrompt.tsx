@@ -4,6 +4,7 @@ import { Bell } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { useGuidedTips } from "@/contexts/GuidedTipsContext";
 import { getPushPermission, isPushSupported, isSubscribedToPush, subscribeToPush } from "@/lib/pushNotifications";
 
 const KEY = "paddock_push_prompted";
@@ -11,6 +12,7 @@ const KEY = "paddock_push_prompted";
 /** First access: one tap enables every notification type (likes, messages, sales, launches, news). */
 export const PushPermissionPrompt = () => {
   const { user } = useAuth();
+  const { isTipsActive, isOnboardingComplete } = useGuidedTips();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -33,7 +35,7 @@ export const PushPermissionPrompt = () => {
   }, [user?.id]);
 
   // Nunca sobrepor a câmera: o aviso espera o usuário sair do scanner.
-  if (!open || !user || pathname.startsWith("/scanner")) return null;
+  if (!open || !user || pathname.startsWith("/scanner") || isTipsActive || !isOnboardingComplete) return null;
 
   const close = () => { localStorage.setItem(KEY, "1"); setOpen(false); };
   // Fecha na hora; a inscrição segue em segundo plano para nunca travar a tela.

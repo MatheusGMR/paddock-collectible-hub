@@ -10,12 +10,14 @@ import { useNewsFeed } from "@/hooks/useNewsFeed";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { Loader2, Inbox } from "lucide-react";
 import { NewsArticle } from "@/lib/api/news";
+import { useScreenTips } from "@/hooks/useScreenTips";
 
 type FeedItem =
   | { type: "post"; data: FeedPost }
   | { type: "news"; data: NewsArticle };
 
 const Index = () => {
+  useScreenTips("feed", 500);
   const [feedFilter, setFeedFilter] = useState<FeedFilter>(() => {
     return (localStorage.getItem("paddock-feed-filter") as FeedFilter) || "all";
   });

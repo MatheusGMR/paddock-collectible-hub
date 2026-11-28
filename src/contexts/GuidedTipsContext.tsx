@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { GuidedTip, getTipsForScreen } from "@/data/guidedTips";
+import { canStartFeatureGuide } from "@/data/onboardingFeatures";
 
 const TIPS_STORAGE_KEY = "paddock_guided_tips_completed";
 const TIPS_FULLY_COMPLETED_KEY = "paddock_tips_all_completed";
@@ -79,13 +80,13 @@ export const GuidedTipsProvider = ({ children }: { children: ReactNode }) => {
 
   // Check if a screen has unseen tips
   const hasUnseenTips = useCallback((screen: string): boolean => {
-    return !completedScreens.has(screen) && getTipsForScreen(screen).length > 0;
-  }, [completedScreens]);
+    return canStartFeatureGuide(screen, isOnboardingComplete, hasCompletedAllTips) && !completedScreens.has(screen);
+  }, [completedScreens, isOnboardingComplete, hasCompletedAllTips]);
 
   // Start tips for a screen
   const startScreenTips = useCallback((screen: string) => {
     // Only show tips if onboarding is complete
-    if (!isOnboardingComplete) return;
+    if (!canStartFeatureGuide(screen, isOnboardingComplete, hasCompletedAllTips)) return;
 
     const tips = getTipsForScreen(screen);
     
@@ -96,7 +97,7 @@ export const GuidedTipsProvider = ({ children }: { children: ReactNode }) => {
       setCurrentTip(tips[0]);
       setIsTipsActive(true);
     }
-  }, [completedScreens, isOnboardingComplete]);
+  }, [completedScreens, isOnboardingComplete, hasCompletedAllTips]);
 
   // Go to next tip
   const nextTip = useCallback(() => {
