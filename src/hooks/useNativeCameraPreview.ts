@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import { CameraPreview, CameraPreviewOptions, CameraPreviewPictureOptions } from "@capgo/camera-preview";
-import { nativeFullscreenBounds, readScannerViewport } from "@/lib/scannerViewport";
+import { nativeFullscreenAspectRatio, nativeFullscreenBounds, readScannerViewport } from "@/lib/scannerViewport";
 
 export interface NativeCameraPreviewResult {
   base64Image: string;
@@ -87,7 +87,10 @@ export const useNativeCameraPreview = () => {
         // Fill the whole screen (header to footer), like the native iOS camera.
         x: 0,
         y: 0,
-        aspectRatio: "16:9",
+        // iOS accepts any W:H; a screen-matching ratio covers the safe areas.
+        aspectRatio: (platform === "ios"
+          ? nativeFullscreenAspectRatio({ width, height })
+          : "16:9") as CameraPreviewOptions["aspectRatio"],
         paddingBottom: 0,
         initialZoomLevel: 1,
         positioning: "center",

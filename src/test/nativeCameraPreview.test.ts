@@ -21,7 +21,7 @@ describe("native camera controls", () => {
   it("applies fullscreen bounds after the plugin starts, without a slow optional zoom call", async () => {
     const { result } = renderHook(useNativeCameraPreview);
     await act(async () => { expect(await result.current.start()).toBe(true); });
-    expect(camera.start.mock.calls[0][0]).toMatchObject({ aspectRatio: "16:9", paddingBottom: 0, toBack: true });
+    expect(camera.start.mock.calls[0][0]).toMatchObject({ aspectRatio: `${Math.ceil(window.innerHeight)}:${window.innerWidth}`, paddingBottom: 0, toBack: true });
     expect(camera.start.mock.calls[0][0]).not.toHaveProperty("height");
     expect(camera.setPreviewSize.mock.calls[0][0]).toMatchObject({ x: -1, y: 0 });
     expect(camera.setZoom).not.toHaveBeenCalled();

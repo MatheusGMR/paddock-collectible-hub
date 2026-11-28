@@ -32,3 +32,9 @@ export function readScannerViewport(fullscreen: boolean) {
 export function nativeFullscreenBounds(size: { width: number; height: number }) {
   return { x: -1, y: 0, width: size.width, height: size.height + 1 };
 }
+/** The plugin letterboxes its preview layer to the requested ratio. A ratio
+ * equal to the screen (portrait height:width) makes the layer cover the whole
+ * screen, safe areas included, with aspect-fill. */
+export function nativeFullscreenAspectRatio(size: { width: number; height: number }) {
+  return `${Math.round(size.height)}:${Math.round(size.width)}`;
+}
