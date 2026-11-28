@@ -681,13 +681,13 @@ export const PhotoUploadSheet = ({
         if (val) onOpenChange(true);
       }}
     >
-      <SheetContent side="bottom" className="h-[90vh] p-0 rounded-t-2xl flex flex-col" onInteractOutside={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
-        <SheetHeader className="px-4 py-3 border-b border-border flex-shrink-0">
+      <SheetContent side="bottom" className="z-[80] h-[100dvh] max-h-[100dvh] p-0 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] rounded-none border-t-0 flex flex-col gap-0 isolate" onInteractOutside={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
+        <SheetHeader className="relative z-10 px-4 py-3 border-b border-border flex-shrink-0 bg-background">
           <div className="flex items-center justify-between">
             <SheetTitle className="text-lg font-semibold">
               {phase === "confirming" ? "Confirmar veículos" : t.profile.uploadPhotos}
             </SheetTitle>
-            <Button variant="ghost" size="icon" onClick={handleSheetClose} className="h-8 w-8">
+            <Button variant="ghost" size="icon" onClick={handleSheetClose} className="h-11 w-11 touch-manipulation" aria-label="Fechar">
               <X className="h-4 w-4" />
             </Button>
           </div>
