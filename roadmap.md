@@ -20,3 +20,6 @@
 - [x] Atualizar cabeçalhos e barra inferior com navegação visual inspirada no Instagram, preservando as cinco abas do Paddock.
 - [x] Uniformizar botões, efeitos de toque e transições de telas e painéis, respeitando movimento reduzido e áreas seguras.
 - [x] Verificar as cinco abas, abertura e fechamento de mensagens, configurações e carrinho, sem erros ou transbordamento em celular e desktop.
+- [x] Criar catálogo público por marca e modelo com anúncios públicos, preços e fotos disponíveis, HTML indexável e sitemap.
+- [x] Verificar navegação do catálogo sem login em celular e computador.
+- [ ] Completar fotos de 13 anúncios com imagens provisórias; aguarda fotos reais dos anunciantes ou do proprietário.

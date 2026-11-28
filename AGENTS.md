@@ -1,5 +1,8 @@
 # Project decisions
 
+- Generate public brand/model catalog HTML and sitemap from anonymous-readable active listings at build time, preserving a public snapshot for offline builds; crawlers must receive content without React or access to private collections.
+- Keep catalog prices labelled as seller asking prices and never replace missing product photos with stock or placeholder imagery; listing details remain the source for current availability and checkout.
+
 - Share AppHeader and SocialIconButton across collector screens and keep tab transitions opacity-only; consistent controls and motion must not create transformed ancestors that displace sticky headers or camera overlays.
 - Define social interaction timings in global CSS and honor reduced motion; retain Vaul's native drawer gestures rather than overriding its drag transforms.
 
