@@ -173,7 +173,7 @@ export const CollectionScannerSheet = ({
                 autoPlay
                 playsInline
                 muted
-                className="w-full h-[60vh] object-cover"
+                className="w-full h-[60vh] object-contain bg-black"
               />
               
               {/* Scanning overlay */}
