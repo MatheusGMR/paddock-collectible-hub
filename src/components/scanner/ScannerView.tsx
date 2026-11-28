@@ -273,7 +273,8 @@ export const ScannerView = () => {
     resize();
     // The document itself must span the whole screen: if it stops short of the
     // bottom safe area, iOS paints its background over the camera there.
-    html.dataset.scannerOpen = "true";
+    // Only needed fullscreen (app/home-screen); in Safari tabs it breaks taps.
+    if (fullscreen) html.dataset.scannerOpen = "true";
     html.style.overflow = "hidden";
     body.style.overflow = "hidden";
     window.addEventListener("resize", resize);
