@@ -423,7 +423,12 @@ export const checkDuplicateInCollection = async (
   model: string,
   color?: string | null
 ): Promise<DuplicateCheckResult> => {
-  const { data, error } = await supabase
+  const literalPattern = (value: string) => value.replace(/[\\%_]/g, "\\$&");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  let response;
+  try {
+    response = await supabase
     .from("user_collection")
     .select(`
       id,
@@ -434,7 +439,14 @@ export const checkDuplicateInCollection = async (
         collectible_color
       )
     `)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .ilike("items.real_car_brand", literalPattern(brand))
+    .ilike("items.real_car_model", literalPattern(model))
+    .abortSignal(controller.signal);
+  } finally {
+    clearTimeout(timeout);
+  }
+  const { data, error } = response;
 
   if (error) throw error;
   

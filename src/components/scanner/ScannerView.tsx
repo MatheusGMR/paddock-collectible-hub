@@ -14,6 +14,7 @@ import { useThemeColor } from "@/hooks/useThemeColor";
 import { addToCollection, checkDuplicateInCollection } from "@/lib/database";
 import { isBase64DataUri } from "@/lib/uploadImage";
 import { storeCollectionPhotos } from "@/lib/collectionPhoto";
+import { runBatchPool } from "@/lib/batchPool";
 import { enrichResultsWithPhotos } from "@/lib/api/carPhotos";
 import { useNavigate } from "react-router-dom";
 import { CaptureButton } from "@/components/scanner/CaptureButton";
@@ -53,7 +54,9 @@ function downscaleBase64(base64: string, maxDim = 768, quality = 0.70): Promise<
       h = Math.round(h * scale);
       const c = document.createElement("canvas");
       c.width = w; c.height = h;
-      c.getContext("2d")!.drawImage(img, 0, 0, w, h);
+      const ctx = c.getContext("2d");
+      if (!ctx) { resolve(base64); return; }
+      ctx.drawImage(img, 0, 0, w, h);
       resolve(c.toDataURL("image/jpeg", quality));
     };
     img.onerror = () => resolve(base64); // fallback to original
@@ -68,9 +71,9 @@ async function processItemsOptimized(
   checkDuplicate: typeof checkDuplicateInCollection,
   cropImage: typeof cropImageByBoundingBox
 ): Promise<AnalysisResult[]> {
-  // Process all items in parallel - each item does crop AND duplicate check simultaneously
-  return Promise.all(
-    items.map(async (item) => {
+  // Bound work even when one photo contains many cars.
+  return runBatchPool(
+    items, 2, async (item) => {
       // Run crop and duplicate check in parallel for each item
       const [croppedImage, duplicateResult] = await Promise.all([
         // Crop task
@@ -108,7 +111,7 @@ async function processItemsOptimized(
         isDuplicate: duplicateResult?.isDuplicate || false,
         existingItemImage: duplicateResult?.existingItemImage
       };
-    })
+    }
   );
 }
 interface AnalysisResult {
@@ -333,8 +336,12 @@ export const ScannerView = () => {
   const cameraPreview = useNativeCameraPreview();
   const scannerPersistence = useScannerPersistence();
   
-  // Object detection for web camera mode (not native)
-  const detectionEnabled = cameraActive && !capturedImage && !isScanning && !Capacitor.isNativePlatform();
+  // Batch upload sheet for multiple photo selection
+  const [showBatchUpload, setShowBatchUpload] = useState(() => {
+    try { return localStorage.getItem("paddock_batch_review_active") === "1"; } catch { return false; }
+  });
+  // Do not run camera inference underneath the photo upload sheet.
+  const detectionEnabled = cameraActive && !capturedImage && !isScanning && !showBatchUpload && !Capacitor.isNativePlatform();
   const { detectedCount, detections, isModelLoading, isModelReady } = useObjectDetection(videoRef, detectionEnabled);
   
   // Pinch-to-zoom state
@@ -356,11 +363,6 @@ export const ScannerView = () => {
   useEffect(() => {
     if (useCameraPreview) void cameraPreview.setZoom(zoomLevel);
   }, [zoomLevel, useCameraPreview, cameraPreview.setZoom]);
-  // Batch upload sheet for multiple photo selection
-  const [showBatchUpload, setShowBatchUpload] = useState(() => {
-    // Reabre a revisão múltipla se a tela foi recarregada no meio do fluxo.
-    try { return localStorage.getItem("paddock_batch_review_active") === "1"; } catch { return false; }
-  });
   // Post dialog state for "Add & Post" flow
   const [showPostDialog, setShowPostDialog] = useState(false);
   const [postImageBase64, setPostImageBase64] = useState<string | undefined>();

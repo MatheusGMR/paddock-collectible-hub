@@ -1,4 +1,5 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
+import { runBatchPool as runPool } from "@/lib/batchPool";
 import { supabase } from "@/integrations/supabase/client";
 import { cropImageByBoundingBox, BoundingBox } from "@/lib/imageCrop";
 import { checkDuplicateInCollection } from "@/lib/database";
@@ -37,7 +38,8 @@ function downscaleBase64(base64: string, maxDim = 768, quality = 0.68): Promise<
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
-      const ctx = canvas.getContext("2d")!;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { finish(base64); return; }
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, 0, 0, width, height);
       finish(canvas.toDataURL("image/jpeg", quality));
@@ -45,32 +47,6 @@ function downscaleBase64(base64: string, maxDim = 768, quality = 0.68): Promise<
     img.onerror = () => resolve(base64);
     img.src = base64;
   });
-}
-
-/**
- * Continuous worker pool: keeps `limit` requests in flight at all times instead of
- * waiting for the slowest item of each chunk before starting the next batch.
- */
-async function runPool<T, R>(
-  items: T[],
-  limit: number,
-  worker: (item: T, index: number) => Promise<R>,
-  shouldAbort?: () => boolean
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let cursor = 0;
-
-  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (true) {
-      const index = cursor++;
-      if (index >= items.length) return;
-      if (shouldAbort?.()) return;
-      results[index] = await worker(items[index], index);
-    }
-  });
-
-  await Promise.all(runners);
-  return results;
 }
 
 /** Memoized duplicate lookups (same car appearing across several photos) */
@@ -91,12 +67,19 @@ export function useParallelProcessing({
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCounting, setIsCounting] = useState(false);
   const abortRef = useRef(false);
+  const requestController = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    abortRef.current = true;
+    requestController.current?.abort();
+    downscaleCache.clear();
+  }, []);
 
   /** Quick count: detect number of vehicles per image (fast & cheap) */
   const quickCountQueue = useCallback(
     async (queue: QueuedMedia[]): Promise<QueuedMedia[]> => {
       setIsCounting(true);
       abortRef.current = false;
+      requestController.current = new AbortController();
 
       const results: QueuedMedia[] = [...queue];
       let done = 0;
@@ -119,6 +102,8 @@ export function useParallelProcessing({
 
             const { data, error } = await supabase.functions.invoke("analyze-collectible", {
               body: { imageBase64: optimized, countOnly: true },
+              signal: requestController.current?.signal,
+              timeout: 20000,
             });
 
             if (error) throw error;
@@ -223,6 +208,7 @@ export function useParallelProcessing({
           quality?: number;
         }
       ): Promise<AnalysisResult[]> => {
+        if (abortRef.current) throw new Error("Análise cancelada");
         const optimizedBase64 = isVideo
           ? sourceBase64
           : await downscaleBase64(
@@ -232,6 +218,8 @@ export function useParallelProcessing({
             );
 
         const { data, error } = await supabase.functions.invoke("analyze-collectible", {
+          signal: requestController.current?.signal,
+          timeout: 60000,
           body: {
             imageBase64: optimizedBase64,
             skipML: true,
@@ -325,8 +313,9 @@ export function useParallelProcessing({
 
         const cropCandidates = normalizedHints.slice(0, confirmedVehicleCount);
         if (items.length === 0 && cropCandidates.length > 0) {
-          const croppedSettled = await Promise.allSettled(
-            cropCandidates.map(async (vehicle, index) => {
+          const croppedSettled = await runPool(
+            cropCandidates, 1, async (vehicle, index) => {
+            try {
             const box = vehicle.boundingBox;
             const paddingX = Math.max(4, box.width * 0.18);
             const paddingY = Math.max(4, box.height * 0.25);
@@ -353,12 +342,11 @@ export function useParallelProcessing({
               boundingBox: item.boundingBox || vehicle.boundingBox,
               photoIndex: index,
             } as AnalysisResult;
-            })
+            } catch { return null; }
+            }, () => abortRef.current
           );
 
-          const recoveredItems = croppedSettled.flatMap((result) =>
-            result.status === "fulfilled" && result.value ? [result.value] : []
-          );
+          const recoveredItems = croppedSettled.filter((result): result is AnalysisResult => Boolean(result));
 
           if (recoveredItems.length > 0) {
             console.log("[BatchProcessing] Recovery via crops succeeded:", recoveredItems.length);
@@ -367,8 +355,10 @@ export function useParallelProcessing({
         }
       }
 
-      const itemsWithCrops = await Promise.all(
-        items.map(async (item) => {
+      // Decode a bounded working copy once; keep the full original for editing/saving.
+      const cropSource = isVideo ? mediaBase64 : await downscaleBase64(mediaBase64, 1600, 0.9);
+      const itemsWithCrops = await runPool(
+        items, 1, async (item) => {
           if (!isVideo && item.boundingBox && mediaBase64) {
             try {
               const box = item.boundingBox as BoundingBox;
@@ -381,7 +371,7 @@ export function useParallelProcessing({
                 width: Math.min(100 - Math.max(0, box.x - padX), box.width + padX * 2),
                 height: Math.min(100 - Math.max(0, box.y - padY), box.height + padY * 2),
               };
-              const croppedImage = await cropImageByBoundingBox(mediaBase64, paddedBox);
+              const croppedImage = await cropImageByBoundingBox(cropSource, paddedBox);
               return { ...item, croppedImage: croppedImage || mediaBase64 };
             } catch (error) {
               console.error("[BatchProcessing] Failed to crop image:", error);
@@ -389,14 +379,14 @@ export function useParallelProcessing({
             }
           }
           return { ...item, croppedImage: isVideo ? undefined : mediaBase64 };
-        })
+        }
       );
 
 
       console.log("[BatchProcessing] After crop stage:", itemsWithCrops.length, "of", items.length);
 
-      const itemsWithDuplicateCheck = await Promise.all(
-        itemsWithCrops.map(async (item) => {
+      const itemsWithDuplicateCheck = await runPool(
+        itemsWithCrops, 1, async (item) => {
           if (userId) {
             const key = `${userId}|${item.realCar.brand}|${item.realCar.model}|${item.collectible?.color || ""}`.toLowerCase();
             try {
@@ -422,7 +412,7 @@ export function useParallelProcessing({
             }
           }
           return item;
-        })
+        }
       );
 
       return itemsWithDuplicateCheck;
@@ -472,6 +462,7 @@ export function useParallelProcessing({
     async (queue: QueuedMedia[]): Promise<QueuedMedia[]> => {
       setIsProcessing(true);
       abortRef.current = false;
+      requestController.current = new AbortController();
 
       const results: QueuedMedia[] = [...queue];
       let processedCount = 0;
@@ -516,6 +507,7 @@ export function useParallelProcessing({
 
   const cancelProcessing = useCallback(() => {
     abortRef.current = true;
+    requestController.current?.abort();
   }, []);
 
   return {

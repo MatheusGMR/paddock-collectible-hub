@@ -1,5 +1,7 @@
 # Project decisions
 
+- Keep batch photo work in a yielding two-worker pool, serialize file reads and per-photo crops, pause camera inference underneath uploads, bound remote waits and offer explicit retries after visual fallback; this avoids Safari memory spikes and silent retry loops while preserving originals.
+
 - Restrict like-row reads to their authenticated owner and comment reads to authenticated viewers of the parent post; retain aggregate post counts so public pages never disclose individual interactions.
 
 - Persist feed impressions and interest strengths in owner-only history with profile-deletion cascade; use timed visibility and engagement, freeze on-screen order, and skip seen pages so personalization stays private and scrolling remains stable.

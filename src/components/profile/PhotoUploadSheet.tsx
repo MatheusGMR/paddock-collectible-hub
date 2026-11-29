@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { addToCollection } from "@/lib/database";
 import { storeCollectionPhotos } from "@/lib/collectionPhoto";
+import { runBatchPool } from "@/lib/batchPool";
 import { LoadingFacts } from "@/components/scanner/LoadingFacts";
 import { useNavigate } from "react-router-dom";
 import {
@@ -28,7 +29,7 @@ interface PhotoUploadSheetProps {
   onCollectionUpdated?: () => void;
 }
 
-type Phase = "selecting" | "counting" | "confirming" | "processing" | "retry-failed" | "reprocessing" | "reviewing";
+type Phase = "selecting" | "preparing" | "counting" | "confirming" | "processing" | "retry-failed" | "reprocessing" | "reviewing";
 
 export const PhotoUploadSheet = ({
   open,
@@ -129,6 +130,7 @@ export const PhotoUploadSheet = ({
             ...result,
             mediaId: media.id,
             mediaIndex: stableMediaIndex,
+            originalImage: media.isVideo ? undefined : media.base64,
             isSelected: !result.isDuplicate,
           });
         });
@@ -172,16 +174,23 @@ export const PhotoUploadSheet = ({
       accepted.push({ file, isVideo, index: i });
     });
 
-    // Read every file at once instead of one after another
+    if (accepted.length === 0) return;
+    setPhase("preparing");
+    setProgress({ current: 0, total: accepted.length });
+    // Reading ten full-resolution originals simultaneously spikes Safari memory.
     const batchId = Date.now();
-    const newMedia: QueuedMedia[] = await Promise.all(
-      accepted.map(async ({ file, isVideo, index }) => ({
-        id: `${batchId}-${index}`,
-        base64: await fileToBase64(file),
-        isVideo,
-        status: "pending" as const,
-      }))
-    );
+    let newMedia: QueuedMedia[];
+    try {
+      newMedia = await runBatchPool(accepted, 1, async ({ file, isVideo, index }) => {
+        const base64 = await fileToBase64(file);
+        setProgress({ current: index + 1, total: accepted.length });
+        return { id: `${batchId}-${index}`, base64, isVideo, status: "pending" as const };
+      });
+    } catch {
+      setPhase("selecting");
+      toast({ title: t.common.error, description: "Não foi possível carregar as fotos. Tente novamente.", variant: "destructive" });
+      return;
+    }
 
 
     if (newMedia.length === 0) return;
@@ -249,50 +258,6 @@ export const PhotoUploadSheet = ({
     await runFullAnalysis(validMedia.map((m) => ({ ...m, skipped: false })));
   };
 
-  /** Silently reanalyze failed images before showing any error to the user */
-  const autoRecover = async (
-    baseQueue: QueuedMedia[],
-    failed: number[],
-    maxAttempts = 2
-  ): Promise<{ queue: QueuedMedia[]; consolidated: ReturnType<typeof consolidateResults>["consolidated"]; failed: number[] }> => {
-    let queue = baseQueue;
-    let currentFailed = failed;
-    let result = consolidateResults(queue);
-
-    for (let attempt = 0; attempt < maxAttempts && currentFailed.length > 0; attempt++) {
-      const targets = currentFailed
-        .map((idx) => queue[idx])
-        .filter(Boolean)
-        .map((m) => ({ ...m, status: "pending" as const, results: undefined, error: undefined, errorKind: undefined }));
-      if (targets.length === 0) break;
-
-      setProgress({ current: 0, total: targets.length });
-      try {
-        const recounted = await quickCountQueue(targets);
-        const refreshed = recounted.map((item, index) => ({
-          ...item,
-          status: "pending" as const,
-          vehicleCount: (item.vehicleCount || 0) > 0 ? item.vehicleCount : targets[index].vehicleCount,
-          manuallyAdjusted: targets[index].manuallyAdjusted,
-        }));
-        const reprocessed = await processQueue(refreshed);
-        const updated = [...queue];
-        reprocessed.forEach((item) => {
-          const idx = updated.findIndex((m) => m.id === item.id);
-          if (idx !== -1) updated[idx] = item;
-        });
-        queue = updated;
-        result = consolidateResults(queue);
-        currentFailed = result.failed;
-      } catch (error) {
-        console.error("[BatchUpload] Auto recovery attempt failed:", error);
-        break;
-      }
-    }
-
-    return { queue, consolidated: result.consolidated, failed: currentFailed };
-  };
-
   /** Run full analysis on a set of media items */
   const runFullAnalysis = async (media: QueuedMedia[]) => {
     let processedQueue: QueuedMedia[] = media;
@@ -317,16 +282,11 @@ export const PhotoUploadSheet = ({
       })();
 
       const first = consolidateResults(mergedQueue);
-      let finalQueue = mergedQueue;
-      let consolidated = first.consolidated;
-      let failed = first.failed;
-
-      if (failed.length > 0) {
-        const recovered = await autoRecover(mergedQueue, failed);
-        finalQueue = recovered.queue;
-        consolidated = recovered.consolidated;
-        failed = recovered.failed;
-      }
+      const finalQueue = mergedQueue;
+      const consolidated = first.consolidated;
+      const failed = first.failed;
+      // Visual recovery already ran per photo. Never restart the whole failed
+      // subset silently; offer explicit retries alongside successful results.
 
       setMediaQueue(finalQueue);
       setConsolidatedResults(consolidated);
@@ -651,7 +611,7 @@ export const PhotoUploadSheet = ({
   const currentMedia = mediaQueue[currentMediaIndex];
 
   const handleSheetClose = useCallback(() => {
-    if (isProcessing || isCounting) {
+    if (isProcessing || isCounting || phase === "preparing") {
       toast({ title: "Processando...", description: "Aguarde a conclusão da análise" });
       return;
     }
@@ -669,7 +629,7 @@ export const PhotoUploadSheet = ({
     }
     try { localStorage.removeItem("paddock_batch_review_active"); } catch { /* ignore */ }
     onOpenChange(false);
-  }, [consolidatedResults, isProcessing, isCounting, saveResults, onOpenChange, toast, addedIndices, skippedIndices, mediaQueue]);
+  }, [consolidatedResults, isProcessing, isCounting, phase, saveResults, onOpenChange, toast, addedIndices, skippedIndices, mediaQueue]);
 
   return (
     <Sheet
@@ -722,12 +682,12 @@ export const PhotoUploadSheet = ({
           )}
 
           {/* Counting State (quick detection) */}
-          {phase === "counting" && (
+          {(phase === "preparing" || phase === "counting") && (
             <div className="flex-1 flex flex-col items-center justify-center p-8 gap-4">
               <div className="h-12 w-12 border-3 border-primary border-t-transparent rounded-full animate-spin" />
-              <h3 className="text-lg font-semibold text-foreground">Detectando veículos...</h3>
+              <h3 className="text-lg font-semibold text-foreground">{phase === "preparing" ? "Preparando fotos..." : "Detectando veículos..."}</h3>
               <p className="text-sm text-foreground-secondary">
-                {progress.current} de {progress.total} fotos analisadas
+                {progress.current} de {progress.total} fotos {phase === "preparing" ? "carregadas" : "analisadas"}
               </p>
             </div>
           )}
@@ -765,8 +725,8 @@ export const PhotoUploadSheet = ({
                 <div className="absolute bottom-8 left-0 right-0 text-center">
                   <p className="text-sm text-white/80 font-medium">
                     {phase === "reprocessing"
-                      ? `Reanalisando ${progress.current + 1} de ${progress.total}`
-                      : `Analisando ${progress.current + 1} de ${progress.total}`}
+                      ? `Reanalisadas ${progress.current} de ${progress.total}`
+                      : `Analisadas ${progress.current} de ${progress.total}`}
                   </p>
                   {phase === "processing" && (
                     <Button variant="ghost" size="sm" onClick={cancelProcessing} className="mt-2 text-white/60 hover:text-white">
