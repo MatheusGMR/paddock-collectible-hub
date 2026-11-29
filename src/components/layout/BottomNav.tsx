@@ -41,7 +41,7 @@ export const BottomNav = () => {
           <NavLink
             to={item.path}
             end={item.path === "/"}
-            className="social-nav-link"
+            className={`social-nav-link${item.isCenter ? " social-nav-scanner" : ""}`}
             aria-label={item.label}
             data-tip={item.isCenter ? "scanner-nav" : undefined}
             onPointerEnter={() => preloadRoute(item.path)}

@@ -129,6 +129,15 @@
     stroke-width: 2.2;
   }
 
+  /* Scanner tab: always highlighted in the brand blue */
+  .footer-island .social-nav-scanner {
+    @apply text-primary;
+  }
+
+  .footer-island .social-nav-scanner .social-nav-icon {
+    stroke-width: 2.1;
+  }
+
   .social-nav-link[aria-current="page"] .social-nav-avatar {
     outline: 2px solid hsl(var(--foreground));
     outline-offset: 3px;
