@@ -9,6 +9,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { addToCollection } from "@/lib/database";
 import { storeCollectionPhotos } from "@/lib/collectionPhoto";
 import { runBatchPool } from "@/lib/batchPool";
+import { useBackgroundCollectionSave } from "@/hooks/useBackgroundCollectionSave";
 import { LoadingFacts } from "@/components/scanner/LoadingFacts";
 import { useNavigate } from "react-router-dom";
 import {
@@ -41,7 +42,6 @@ export const PhotoUploadSheet = ({
   const [currentMediaIndex, setCurrentMediaIndex] = useState(0);
   const [consolidatedResults, setConsolidatedResults] = useState<ConsolidatedResult[]>([]);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
-  const [isAddingToCollection, setIsAddingToCollection] = useState(false);
   const [addedIndices, setAddedIndices] = useState<Set<number>>(new Set());
   const [skippedIndices, setSkippedIndices] = useState<Set<number>>(new Set());
   const [failedMediaIndices, setFailedMediaIndices] = useState<number[]>([]);
@@ -57,6 +57,17 @@ export const PhotoUploadSheet = ({
   const navigate = useNavigate();
 
   const { hasPendingResults, pendingResults, saveResults, clearResults } = useBatchPersistence();
+  const saveInBackground = useBackgroundCollectionSave({
+    results: consolidatedResults,
+    userId: user?.id,
+    onAccept: (index) => setAddedIndices(previous => new Set(previous).add(index)),
+    onRestore: (index) => setAddedIndices(previous => {
+      const next = new Set(previous);
+      next.delete(index);
+      return next;
+    }),
+    onSaved: onCollectionUpdated,
+  });
 
   const handleMediaUpdate = useCallback((updatedMedia: QueuedMedia) => {
     setMediaQueue((prev) =>
@@ -519,20 +530,20 @@ export const PhotoUploadSheet = ({
   };
 
   // ── Collection add handlers ──
-  const handleAddToCollectionSingle = async (index: number): Promise<boolean> => {
+  const handleAddToCollectionSingle = async (index: number): Promise<string | void> => {
     if (!user) {
       toast({ title: t.common.error, description: "Faça login para adicionar à coleção", variant: "destructive" });
-      return false;
+      return;
     }
     const result = consolidatedResults[index];
-    if (!result) return false;
-    setIsAddingToCollection(true);
-    try {
-      const mediaItem = mediaQueue.find(m => m.id === result.mediaId);
-      const original = (mediaItem?.isVideo ? undefined : mediaItem?.base64) || result.originalImage;
-      const imageToSave = result.croppedImage || original;
-      const photos = await storeCollectionPhotos(user.id, imageToSave, original);
-      await addToCollection(user.id, {
+    if (!result) return;
+    const mediaItem = mediaQueue.find(m => m.id === result.mediaId);
+    const original = (mediaItem?.isVideo ? undefined : mediaItem?.base64) || result.originalImage;
+    const imageToSave = result.croppedImage || original;
+    const userId = user.id;
+    return saveInBackground(result, async () => {
+      const photos = await storeCollectionPhotos(userId, imageToSave, original);
+      const item = await addToCollection(userId, {
         real_car_brand: result.realCar.brand,
         real_car_model: result.realCar.model,
         real_car_year: result.realCar.year,
@@ -554,21 +565,8 @@ export const PhotoUploadSheet = ({
         estimated_value_min: result.marketValue?.min || null,
         estimated_value_max: result.marketValue?.max || null,
       }, photos.imageUrl, photos.originalUrl);
-      setAddedIndices(prev => new Set([...prev, index]));
-      toast({ title: t.scanner.addedToCollection, description: `${result.realCar.brand} ${result.realCar.model}` });
-      onCollectionUpdated?.();
-      return true;
-    } catch (error) {
-      console.error("Failed to add item:", error);
-      toast({
-        title: t.common.error,
-        description: error instanceof Error ? error.message : "Falha ao adicionar item",
-        variant: "destructive",
-      });
-      return false;
-    } finally {
-      setIsAddingToCollection(false);
-    }
+      return item.item_id;
+    });
   };
   
   const handleSkipSingle = (index: number) => {
@@ -600,7 +598,6 @@ export const PhotoUploadSheet = ({
     setCurrentMediaIndex(0);
     setConsolidatedResults([]);
     setProgress({ current: 0, total: 0 });
-    setIsAddingToCollection(false);
     setAddedIndices(new Set());
     setSkippedIndices(new Set());
     setFailedMediaIndices([]);
@@ -829,7 +826,6 @@ export const PhotoUploadSheet = ({
               onSkipAll={handleSkipAll}
               addedIndices={addedIndices}
               skippedIndices={skippedIndices}
-              isAdding={isAddingToCollection}
             />
           )}
         </div>

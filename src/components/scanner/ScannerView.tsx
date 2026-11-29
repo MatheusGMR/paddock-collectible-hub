@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { readScannerViewport } from "@/lib/scannerViewport";
 import { X, RotateCcw, Camera as CameraIcon, SwitchCamera, Loader2, ImageIcon } from "lucide-react";
@@ -15,6 +15,7 @@ import { addToCollection, checkDuplicateInCollection } from "@/lib/database";
 import { isBase64DataUri } from "@/lib/uploadImage";
 import { storeCollectionPhotos } from "@/lib/collectionPhoto";
 import { runBatchPool } from "@/lib/batchPool";
+import { hasPendingCollectionSaves, subscribeToCollectionSaves } from "@/lib/collectionSaveQueue";
 import { enrichResultsWithPhotos } from "@/lib/api/carPhotos";
 import { useNavigate } from "react-router-dom";
 import { CaptureButton } from "@/components/scanner/CaptureButton";
@@ -31,6 +32,7 @@ import { useNativeCamera } from "@/hooks/useNativeCamera";
 import { useNativeCameraPreview } from "@/hooks/useNativeCameraPreview";
 import { useQueuedCapture } from "@/hooks/useQueuedCapture";
 import { useScannerPersistence } from "@/hooks/useScannerPersistence";
+import { useBackgroundCollectionSave } from "@/hooks/useBackgroundCollectionSave";
 import { useObjectDetection } from "@/hooks/useObjectDetection";
 import { DetectionIndicator } from "@/components/scanner/DetectionIndicator";
 import { DetectionOverlay } from "@/components/scanner/DetectionOverlay";
@@ -341,7 +343,8 @@ export const ScannerView = () => {
     try { return localStorage.getItem("paddock_batch_review_active") === "1"; } catch { return false; }
   });
   // Do not run camera inference underneath the photo upload sheet.
-  const detectionEnabled = cameraActive && !capturedImage && !isScanning && !showBatchUpload && !Capacitor.isNativePlatform();
+  const collectionSaving = useSyncExternalStore(subscribeToCollectionSaves, hasPendingCollectionSaves, () => false);
+  const detectionEnabled = cameraActive && !capturedImage && !isScanning && !showBatchUpload && !collectionSaving && !Capacitor.isNativePlatform();
   const { detectedCount, detections, isModelLoading, isModelReady } = useObjectDetection(videoRef, detectionEnabled);
   
   // Pinch-to-zoom state
@@ -422,6 +425,16 @@ export const ScannerView = () => {
   const detectedTypeRef = useRef(detectedType);
   const addedIndicesRef = useRef(addedIndices);
   const skippedIndicesRef = useRef(skippedIndices);
+  const saveInBackground = useBackgroundCollectionSave({
+    results: analysisResults,
+    userId: user?.id,
+    onAccept: (index) => setAddedIndices(previous => new Set(previous).add(index)),
+    onRestore: (index) => setAddedIndices(previous => {
+      const next = new Set(previous);
+      next.delete(index);
+      return next;
+    }),
+  });
   
   useEffect(() => {
     analysisResultsRef.current = analysisResults;
@@ -2065,19 +2078,16 @@ export const ScannerView = () => {
     const result = analysisResults[index];
     if (!result) return;
 
-    try {
-      // Determine which image to use
-      const imageToSave = result.photoAdjusted ? result.croppedImage : analysisResults.length === 1
-        ? (capturedImage || result.croppedImage)
-        : (result.croppedImage || capturedImage);
-
-      // Upload image to storage if it's a base64 data URI
-      let imageUrl: string | undefined;
-      const photos = await storeCollectionPhotos(user.id, imageToSave || undefined, capturedImage || undefined);
-      imageUrl = photos.imageUrl;
+    const imageToSave = result.photoAdjusted ? result.croppedImage : analysisResults.length === 1
+      ? (capturedImage || result.croppedImage)
+      : (result.croppedImage || capturedImage);
+    const originalImage = capturedImage || undefined;
+    const userId = user.id;
+    return saveInBackground(result, async () => {
+      const photos = await storeCollectionPhotos(userId, imageToSave || undefined, originalImage);
 
       const collectionItem = await addToCollection(
-        user.id,
+        userId,
         {
           real_car_brand: result.realCar.brand,
           real_car_model: result.realCar.model,
@@ -2100,7 +2110,7 @@ export const ScannerView = () => {
           estimated_value_min: result.marketValue?.min ?? null,
           estimated_value_max: result.marketValue?.max ?? null,
         },
-        imageUrl,
+        photos.imageUrl,
         photos.originalUrl,
         result.userContext
       );
@@ -2110,11 +2120,6 @@ export const ScannerView = () => {
       // Get the item_id from the collection item
       const itemId = collectionItem.item_id;
 
-      toast({
-        title: t.scanner.addedToCollection,
-        description: `${result.realCar.brand} ${result.realCar.model}`,
-      });
-      
       // Track analytics
       trackInteraction("add_collection", "add_to_collection_button", {
         brand: result.realCar.brand,
@@ -2123,101 +2128,27 @@ export const ScannerView = () => {
         rarity: result.priceIndex?.tier
       });
       
-      setAddedIndices(prev => new Set(prev).add(index));
-      setAddedItemIds(prev => new Map(prev).set(index, itemId));
-      
       return itemId;
-    } catch (error) {
-      console.error("Add to collection error:", error);
-      toast({
-        title: t.scanner.addError,
-        description: t.scanner.addErrorDesc,
-        variant: "destructive",
-      });
-    }
+    });
   };
 
   // "Add & Post" handler: adds to collection then opens post dialog
   const handleAddAndPost = async (index: number) => {
-    // Prevent duplicate adds
     if (addedIndices.has(index)) return;
-    
-    if (!user) {
-      toast({
-        title: t.scanner.signInRequired,
-        description: t.scanner.signInRequiredDesc,
-      });
-      navigate("/auth");
-      return;
-    }
-
     const result = analysisResults[index];
     if (!result) return;
-
-    try {
-      // Same add-to-collection logic
-      const imageToSave = result.photoAdjusted ? result.croppedImage : analysisResults.length === 1
-        ? (capturedImage || result.croppedImage)
-        : (result.croppedImage || capturedImage);
-
-      const photos = await storeCollectionPhotos(user.id, imageToSave || undefined, capturedImage || undefined);
-      const imageUrl = photos.imageUrl;
-
-      const collectionItem = await addToCollection(
-        user.id,
-        {
-          real_car_brand: result.realCar.brand,
-          real_car_model: result.realCar.model,
-          real_car_year: result.realCar.year,
-          historical_fact: result.realCar.historicalFact,
-          collectible_manufacturer: result.collectible.manufacturer,
-          collectible_scale: result.collectible.scale,
-          collectible_year: result.collectible.estimatedYear,
-          collectible_origin: result.collectible.origin,
-          collectible_series: result.collectible.series,
-          collectible_condition: result.collectible.condition,
-          collectible_color: result.collectible.color || null,
-          collectible_notes: result.collectible.notes,
-          price_index: result.priceIndex?.score || null,
-          rarity_tier: result.priceIndex?.tier || null,
-          index_breakdown: result.priceIndex?.breakdown || null,
-          music_suggestion: result.musicSuggestion || null,
-          music_selection_reason: result.musicSelectionReason || null,
-          real_car_photos: result.realCarPhotos || null,
-          estimated_value_min: result.marketValue?.min ?? null,
-          estimated_value_max: result.marketValue?.max ?? null,
-        },
-        imageUrl,
-        photos.originalUrl,
-        result.userContext
-      );
-
-      await updateSavedRarity(collectionItem.id, result.userContext);
-
-      setAddedIndices(prev => new Set(prev).add(index));
-
-      toast({
-        title: t.scanner.addedToCollection,
-        description: `${result.realCar.brand} ${result.realCar.model}`,
-      });
-
-      trackInteraction("add_and_post", "add_and_post_button", {
-        brand: result.realCar.brand,
-        model: result.realCar.model,
-      });
-
-      // Open post dialog with the image
-      setPostImageBase64(imageToSave || undefined);
-      setPostItemTitle(`${result.realCar.brand} ${result.realCar.model}`);
-      setShowPostDialog(true);
-    } catch (error) {
-      console.error("Add and post error:", error);
-      toast({
-        title: t.scanner.addError,
-        description: t.scanner.addErrorDesc,
-        variant: "destructive",
-      });
-    }
+    const imageToSave = result.photoAdjusted ? result.croppedImage : analysisResults.length === 1
+      ? (capturedImage || result.croppedImage)
+      : (result.croppedImage || capturedImage);
+    const itemId = await handleAddToCollection(index);
+    if (!itemId || closingRef.current) return;
+    trackInteraction("add_and_post", "add_and_post_button", {
+      brand: result.realCar.brand,
+      model: result.realCar.model,
+    });
+    setPostImageBase64(imageToSave || undefined);
+    setPostItemTitle(`${result.realCar.brand} ${result.realCar.model}`);
+    setShowPostDialog(true);
   };
 
   const handleSkipItem = (index: number) => {

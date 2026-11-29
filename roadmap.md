@@ -37,3 +37,4 @@
 - [x] Solicitar publicação em paddockonline.com e verificar rolagem em modo instalado simulado: Tudo 23→62, Colecionáveis 16→36, Motorsport 16→60 e Carros 16→53, sem chaves repetidas nem erros; aparelho físico indisponível.
 - [x] Corrigir os dois alertas de leitura pública de curtidas e comentários; sete testes aprovados, visitantes bloqueados no app real e nova análise sem os dois alertas críticos.
 - [x] Reduzir travamentos do envio de dez fotos: fila limitada, câmera sem detecção ao fundo e tentativas explícitas; dez fotos grandes analisadas no serviço real, cancelamento verificado sem reiniciar o lote e originais preservados.
+- [x] Tornar Adicionar e Descartar imediatos nas revisões, com salvamento silencioso e recuperação explícita de falhas; 17 testes aprovados e três fotos reais revisadas, duas adicionadas e uma descartada sem aguardar o envio, com leitura e fotos confirmadas no perfil após navegar.

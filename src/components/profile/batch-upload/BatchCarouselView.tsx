@@ -1,5 +1,5 @@
-import { useState, useCallback, useRef } from "react";
-import { Check, Plus, RotateCcw, ChevronLeft, ChevronRight, Loader2, CheckCircle2, SkipForward, AlertTriangle, Car, Package, History, ChevronDown, ChevronUp, Send, TrendingUp } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
+import { Plus, ChevronLeft, ChevronRight, CheckCircle2, SkipForward, AlertTriangle, Car, Package, History, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -16,13 +16,12 @@ import { CollectiblePhotoEditor } from "@/components/collection/CollectiblePhoto
 
 interface BatchCarouselViewProps {
   results: ConsolidatedResult[];
-  onAddToCollection: (index: number) => Promise<boolean | void>;
+  onAddToCollection: (index: number) => Promise<string | void>;
   onSkip: (index: number) => void;
   onComplete: () => void;
   onSkipAll: () => void;
   addedIndices: Set<number>;
   skippedIndices: Set<number>;
-  isAdding: boolean;
   getOriginalPhoto: (index: number) => string | undefined;
   onAdjustPhoto: (index: number, image: string) => void;
 }
@@ -69,14 +68,11 @@ export function BatchCarouselView({
   onSkipAll,
   addedIndices,
   skippedIndices,
-  isAdding,
   getOriginalPhoto,
   onAdjustPhoto,
 }: BatchCarouselViewProps) {
   const { t } = useLanguage();
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [addingIndex, setAddingIndex] = useState<number | null>(null);
-  const [justAddedIndex, setJustAddedIndex] = useState<number | null>(null);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [photoEditorIndex, setPhotoEditorIndex] = useState<number | null>(null);
   const [breakdownResult, setBreakdownResult] = useState<ConsolidatedResult | null>(null);
@@ -84,7 +80,6 @@ export function BatchCarouselView({
   // Get remaining items (not added or skipped)
   const remainingResults = results.filter((_, idx) => !addedIndices.has(idx) && !skippedIndices.has(idx));
   const allProcessed = remainingResults.length === 0;
-  const addedCount = addedIndices.size;
 
   // Map remaining results to their original indices
   const resultWithOriginalIndices = results
@@ -99,22 +94,9 @@ export function BatchCarouselView({
     setSelectedIndex(prev => Math.min(resultWithOriginalIndices.length - 1, prev + 1));
   }, [resultWithOriginalIndices.length]);
 
-  const handleAdd = async (originalIndex: number) => {
-    if (addingIndex !== null) return;
-    setAddingIndex(originalIndex);
-    try {
-      const ok = await onAddToCollection(originalIndex);
-      if (ok === false) return;
-      setJustAddedIndex(originalIndex);
-      setTimeout(() => {
-        setJustAddedIndex(null);
-        if (selectedIndex >= resultWithOriginalIndices.length - 1) {
-          setSelectedIndex(Math.max(0, selectedIndex - 1));
-        }
-      }, 400);
-    } finally {
-      setAddingIndex(null);
-    }
+  const handleAdd = (originalIndex: number) => {
+    void onAddToCollection(originalIndex);
+    setSelectedIndex(previous => Math.min(previous, Math.max(0, resultWithOriginalIndices.length - 2)));
   };
 
   const handleSkip = (originalIndex: number) => {
@@ -128,6 +110,10 @@ export function BatchCarouselView({
     setBreakdownResult(result);
     setBreakdownOpen(true);
   };
+
+  useEffect(() => {
+    if (allProcessed && results.length > 0) onSkipAll();
+  }, [allProcessed, results.length, onSkipAll]);
 
   // Empty state
   if (results.length === 0) {
@@ -144,31 +130,7 @@ export function BatchCarouselView({
     );
   }
 
-  // All items processed - show completion screen (same as scanner)
-  if (allProcessed) {
-    return (
-      <div className="flex flex-col items-center justify-center flex-1 p-6">
-        <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center mb-4">
-          <CheckCircle2 className="h-8 w-8 text-primary" />
-        </div>
-        <h3 className="text-lg font-semibold text-foreground mb-1">
-          {t.scanner.allItemsProcessed}
-        </h3>
-        <p className="text-sm text-foreground-secondary mb-6">
-          {addedCount} {t.scanner.itemsAdded}
-        </p>
-        <div className="flex gap-3 w-full max-w-xs">
-          <Button onClick={onSkipAll} variant="outline" className="flex-1">
-            <RotateCcw className="h-4 w-4 mr-2" />
-            Novo upload
-          </Button>
-          <Button onClick={onComplete} className="flex-1">
-            {t.scanner.viewCollection}
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  if (allProcessed) return null;
 
   // Current item being displayed
   const currentItem = resultWithOriginalIndices[selectedIndex];
@@ -243,12 +205,7 @@ export function BatchCarouselView({
             </>
           )}
 
-          <div
-            className={cn(
-              "px-4 pt-4 pb-2 transition-all duration-300 overflow-x-hidden",
-              justAddedIndex === originalIndex && "opacity-0 scale-95"
-            )}
-          >
+          <div className="px-4 pt-4 pb-2 overflow-x-hidden">
             <div className="space-y-4 pb-2">
               {/* Hero image - same aspect ratio and style as scanner */}
               <div className="relative w-full rounded-2xl overflow-hidden">
@@ -416,16 +373,9 @@ export function BatchCarouselView({
                 </Button>
                 <Button
                   onClick={() => handleAdd(originalIndex)}
-                  disabled={addingIndex !== null}
                   className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90"
                 >
-                  {addingIndex === originalIndex ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : justAddedIndex === originalIndex ? (
-                    <Check className="h-4 w-4 mr-2" />
-                  ) : (
-                    <Plus className="h-4 w-4 mr-2" />
-                  )}
+                  <Plus className="h-4 w-4 mr-2" />
                   {t.scanner.addAnyway}
                 </Button>
               </div>
@@ -434,28 +384,20 @@ export function BatchCarouselView({
                 <div className="flex gap-3">
                   <Button
                     onClick={() => handleAdd(originalIndex)}
-                    disabled={addingIndex !== null}
                     className="flex-1 border-border text-foreground hover:bg-muted"
                     variant="outline"
                   >
-                    {addingIndex === originalIndex ? (
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    ) : justAddedIndex === originalIndex ? (
-                      <Check className="h-4 w-4 mr-2" />
-                    ) : (
-                      <Plus className="h-4 w-4 mr-2" />
-                    )}
+                    <Plus className="h-4 w-4 mr-2" />
                     {t.scanner.addToCollection}
                   </Button>
-                  {remainingResults.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      onClick={() => handleSkip(originalIndex)}
-                      className="text-foreground hover:bg-muted px-3"
-                    >
-                      <SkipForward className="h-4 w-4" />
-                    </Button>
-                  )}
+                  <Button
+                    variant="ghost"
+                    aria-label={t.scanner.discard}
+                    onClick={() => handleSkip(originalIndex)}
+                    className="text-foreground hover:bg-muted px-3"
+                  >
+                    <SkipForward className="h-4 w-4" />
+                  </Button>
                 </div>
               </>
             )}

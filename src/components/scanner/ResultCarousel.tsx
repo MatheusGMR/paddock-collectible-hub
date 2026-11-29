@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import { Check, Plus, RotateCcw, ChevronLeft, ChevronRight, Loader2, CheckCircle2, SkipForward, AlertTriangle, Car, Package, History, ChevronDown, ChevronUp, Send, Sparkles } from "lucide-react";
+import { Plus, ChevronLeft, ChevronRight, Loader2, CheckCircle2, SkipForward, AlertTriangle, Car, Package, History, ChevronDown, ChevronUp, Send, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -225,9 +225,7 @@ export const ResultCarousel = ({
 }: ResultCarouselProps) => {
   const { t } = useLanguage();
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [addingIndex, setAddingIndex] = useState<number | null>(null);
   const [postingIndex, setPostingIndex] = useState<number | null>(null);
-  const [justAddedIndex, setJustAddedIndex] = useState<number | null>(null);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [photoEditorIndex, setPhotoEditorIndex] = useState<number | null>(null);
   const [breakdownResult, setBreakdownResult] = useState<AnalysisResult | null>(null);
@@ -255,37 +253,18 @@ export const ResultCarousel = ({
     setSelectedIndex(prev => Math.min(resultWithOriginalIndices.length - 1, prev + 1));
   }, [resultWithOriginalIndices.length]);
 
-  const handleAdd = async (originalIndex: number) => {
-    if (addingIndex !== null || postingIndex !== null) return; // prevent double-click
-    setAddingIndex(originalIndex);
-    try {
-      await onAddToCollection(originalIndex);
-      setJustAddedIndex(originalIndex);
-      
-      // After animation, reset
-      setTimeout(() => {
-        setJustAddedIndex(null);
-        if (selectedIndex >= resultWithOriginalIndices.length - 1) {
-          setSelectedIndex(Math.max(0, selectedIndex - 1));
-        }
-      }, 400);
-    } finally {
-      setAddingIndex(null);
-    }
+  const handleAdd = (originalIndex: number) => {
+    if (postingIndex !== null) return;
+    void onAddToCollection(originalIndex);
+    setSelectedIndex(previous => Math.min(previous, Math.max(0, resultWithOriginalIndices.length - 2)));
   };
 
   const handlePost = async (originalIndex: number) => {
-    if (addingIndex !== null || postingIndex !== null) return; // prevent double-click
+    if (postingIndex !== null) return;
     setPostingIndex(originalIndex);
     try {
       await onAddAndPost(originalIndex);
-      setJustAddedIndex(originalIndex);
-      setTimeout(() => {
-        setJustAddedIndex(null);
-        if (selectedIndex >= resultWithOriginalIndices.length - 1) {
-          setSelectedIndex(Math.max(0, selectedIndex - 1));
-        }
-      }, 400);
+      setSelectedIndex(previous => Math.min(previous, Math.max(0, resultWithOriginalIndices.length - 2)));
     } finally {
       setPostingIndex(null);
     }
@@ -310,42 +289,11 @@ export const ResultCarousel = ({
     setBreakdownOpen(true);
   };
 
-  // All items processed - show completion screen
-  if (allProcessed) {
-    return (
-      <div className="bg-card rounded-t-3xl p-6 safe-bottom animate-slide-up-card relative z-10 -mt-6 shadow-[0_-8px_30px_rgba(0,0,0,0.3)]">
-        <div className="flex flex-col items-center gap-4 py-6">
-          <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center">
-            <CheckCircle2 className="h-8 w-8 text-primary" />
-          </div>
-          <div className="text-center">
-            <h3 className="text-lg font-semibold text-foreground">
-              {t.scanner.allItemsProcessed}
-            </h3>
-            <p className="text-sm text-foreground-secondary mt-1">
-              {addedCount} {t.scanner.itemsAdded}
-            </p>
-          </div>
-          <div className="flex gap-3 w-full mt-2">
-            <Button
-              onClick={onScanAgain}
-              className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              <RotateCcw className="h-4 w-4 mr-2" />
-              {t.scanner.scanAgain}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={onComplete}
-              className="flex-1 border-border text-foreground hover:bg-muted"
-            >
-              {t.scanner.viewCollection}
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (allProcessed && results.length > 0 && postingIndex === null) onScanAgain();
+  }, [allProcessed, results.length, postingIndex, onScanAgain]);
+
+  if (allProcessed) return null;
 
   // Current item being displayed
   const currentItem = resultWithOriginalIndices[selectedIndex];
@@ -476,12 +424,7 @@ export const ResultCarousel = ({
         )}
 
         {/* Current item - vertical scroll only, locked horizontal */}
-        <div
-          className={cn(
-            "px-4 pt-4 pb-2 transition-all duration-300 overflow-x-hidden",
-            justAddedIndex === originalIndex && "opacity-0 scale-95"
-          )}
-        >
+        <div className="px-4 pt-4 pb-2 overflow-x-hidden">
           <div className="space-y-4 max-h-[50vh] overflow-y-auto overflow-x-hidden pb-2">
             {/* Hero image with highlighted bounding box for context */}
             <HighlightedImage
@@ -677,16 +620,10 @@ export const ResultCarousel = ({
                 </Button>
                 <Button
                   onClick={() => handleAdd(originalIndex)}
-                    disabled={addingIndex !== null || postingIndex !== null}
+                    disabled={postingIndex !== null}
                   className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90"
                 >
-                  {addingIndex === originalIndex ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : justAddedIndex === originalIndex ? (
-                    <Check className="h-4 w-4 mr-2" />
-                  ) : (
-                    <Plus className="h-4 w-4 mr-2" />
-                  )}
+                  <Plus className="h-4 w-4 mr-2" />
                   {t.scanner.addAnyway}
                 </Button>
               </div>
@@ -695,32 +632,25 @@ export const ResultCarousel = ({
                 <div className="flex gap-3">
                   <Button
                     onClick={() => handleAdd(originalIndex)}
-                    disabled={addingIndex !== null || postingIndex !== null}
+                    disabled={postingIndex !== null}
                     className="flex-1 border-border text-foreground hover:bg-muted"
                     variant="outline"
                   >
-                    {addingIndex === originalIndex ? (
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    ) : justAddedIndex === originalIndex ? (
-                      <Check className="h-4 w-4 mr-2" />
-                    ) : (
-                      <Plus className="h-4 w-4 mr-2" />
-                    )}
+                    <Plus className="h-4 w-4 mr-2" />
                     {t.scanner.addToCollection}
                   </Button>
-                  {remainingResults.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      onClick={() => handleSkip(originalIndex)}
-                      className="text-foreground hover:bg-muted px-3"
-                    >
-                      <SkipForward className="h-4 w-4" />
-                    </Button>
-                  )}
+                  <Button
+                    variant="ghost"
+                    aria-label={t.scanner.discard}
+                    onClick={() => handleSkip(originalIndex)}
+                    className="text-foreground hover:bg-muted px-3"
+                  >
+                    <SkipForward className="h-4 w-4" />
+                  </Button>
                 </div>
                 <Button
                   onClick={() => handlePost(originalIndex)}
-                  disabled={addingIndex !== null || postingIndex !== null}
+                  disabled={postingIndex !== null}
                   className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   {postingIndex === originalIndex ? (
