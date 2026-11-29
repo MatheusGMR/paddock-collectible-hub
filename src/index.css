@@ -194,6 +194,20 @@
     background-color: hsl(var(--background) / 0.68);
     border-color: hsl(var(--border) / 0.5);
   }
+
+  /* App header: see-through while the page is being scrolled, solid once it settles */
+  .app-header {
+    transition:
+      background-color var(--motion-panel) var(--motion-ease),
+      border-bottom-color var(--motion-panel) var(--motion-ease);
+  }
+
+  .app-header[data-scrolling="true"] {
+    background-color: hsl(var(--background) / 0.4);
+    border-bottom-color: transparent;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
   
   /* Item Badge */
   .item-badge {
@@ -454,6 +468,9 @@
   }
   .footer-island[data-scrolling="true"] {
     transform: none;
+  }
+  .app-header {
+    transition: none !important;
   }
   .social-nav-link:active,
   .social-button:active {
