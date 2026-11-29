@@ -43,6 +43,13 @@
       "when": 1795907039713,
       "tag": "0005_allow_visitor_operator_check",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795911737035,
+      "tag": "0006_private_feed_history",
+      "breakpoints": true
     }
   ]
 }

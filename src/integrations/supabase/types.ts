@@ -180,6 +180,38 @@ export type Database = {
         }
         Relationships: []
       }
+      feed_history: {
+        Row: {
+          content_key: string
+          interest: number
+          topics: string[]
+          user_id: string
+          viewed_at: string
+        }
+        Insert: {
+          content_key: string
+          interest?: number
+          topics?: string[]
+          user_id: string
+          viewed_at?: string
+        }
+        Update: {
+          content_key?: string
+          interest?: number
+          topics?: string[]
+          user_id?: string
+          viewed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_history_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       follows: {
         Row: {
           created_at: string
@@ -1943,6 +1975,7 @@ export type Database = {
       get_admin_subscription_stats: { Args: never; Returns: Json }
       get_admin_user_growth: { Args: never; Returns: Json }
       get_admin_users: { Args: never; Returns: Json }
+      get_feed_history: { Args: never; Returns: Json }
       get_push_audience: {
         Args: { p_audience: Json }
         Returns: {
@@ -1991,6 +2024,10 @@ export type Database = {
           p_was_successful?: boolean
         }
         Returns: string
+      }
+      record_feed_view: {
+        Args: { p_interest?: number; p_key: string; p_topics: string[] }
+        Returns: undefined
       }
       select_prompt_variant: {
         Args: never

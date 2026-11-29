@@ -1,5 +1,7 @@
 # Project decisions
 
+- Persist feed impressions and interest strengths in owner-only history with profile-deletion cascade; use timed visibility and engagement, freeze on-screen order, and skip seen pages so personalization stays private and scrolling remains stable.
+
 - Reuse a three-feature, in-place Embla introduction for first-access guidance and native onboarding, suppressing automatic screen spotlights and push prompts during the tour; never navigate or initialize the camera to demonstrate a feature, and retain the native pricing step separately.
 
 - Serve paginated Senn readings, alerts, preferences, wishes and operational history through this project's JWT-authenticated operator-only control function; sanitized readings are service-written and never include full group conversations or credentials.

@@ -11,10 +11,24 @@ import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { Loader2, Inbox } from "lucide-react";
 import { NewsArticle } from "@/lib/api/news";
 import { useScreenTips } from "@/hooks/useScreenTips";
+import { useFeedPersonalization, usePersonalizedItems } from "@/hooks/useFeedPersonalization";
+import { ObservedFeedItem } from "@/components/feed/ObservedFeedItem";
+import { topic } from "@/lib/feedPersonalization";
 
 type FeedItem =
   | { type: "post"; data: FeedPost }
   | { type: "news"; data: NewsArticle };
+
+const postCandidate = (post: FeedPost) => ({
+  key: post.collectionItemId ? `collection:${post.collectionItemId}` : `post:${post.id}`,
+  topics: [topic('brand', post.item?.brand), topic('maker', post.item?.manufacturer), topic('scale', post.item?.scale), topic('collector', post.user.id || post.originalOwner?.id)].filter(Boolean),
+  data: post,
+});
+const newsCandidate = (article: NewsArticle) => ({
+  key: `news:${article.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, '').trim().split(/\s+/).slice(0, 6).join(' ')}`,
+  topics: [topic('category', article.category), topic('subcategory', article.subcategory), topic('source', article.source_name), ...(article.tags || []).slice(0, 12).map(tag => topic('tag', tag))].filter(Boolean),
+  data: article,
+});
 
 const Index = () => {
   useScreenTips("feed", 500);
@@ -22,6 +36,7 @@ const Index = () => {
     return (localStorage.getItem("paddock-feed-filter") as FeedFilter) || "all";
   });
   const { posts, loading, loadingMore: loadingMorePosts, error, hasMore: hasMorePosts, loadMore: loadMorePosts, refetch } = useFeedPosts();
+  const personalization = useFeedPersonalization();
   const { curiosity, loading: curiosityLoading, refresh: refreshCuriosity } = useFeaturedCuriosity();
   const newsCategory = feedFilter === "collectibles" || feedFilter === "motorsport" || feedFilter === "cars" ? feedFilter : null;
   const {
@@ -31,12 +46,13 @@ const Index = () => {
     hasMore: hasMoreNews,
     loadMore: loadMoreNews,
   } = useNewsFeed(newsCategory, feedFilter !== "posts_only");
-  const hasMore = hasMorePosts || hasMoreNews;
+  const showPosts = feedFilter === "all" || feedFilter === "posts_only";
+  const hasMore = (showPosts && hasMorePosts) || hasMoreNews;
   const loadingMore = loadingMorePosts || loadingMoreNews;
   const loadMore = useCallback(() => {
-    loadMorePosts();
+    if (showPosts) loadMorePosts();
     loadMoreNews();
-  }, [loadMorePosts, loadMoreNews]);
+  }, [loadMorePosts, loadMoreNews, showPosts]);
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadMoreTriggerRef = useRef<HTMLDivElement | null>(null);
   
@@ -44,7 +60,7 @@ const Index = () => {
   const { pullDistance, isRefreshing, containerRef } = usePullToRefresh({
     onRefresh: async () => {
       await new Promise(resolve => setTimeout(resolve, 300));
-      refetch();
+      await Promise.all([refetch(), personalization.refresh()]);
       refreshCuriosity();
     },
     threshold: 80,
@@ -128,13 +144,25 @@ const Index = () => {
     return newsArticles.filter((a) => a.category === feedFilter);
   }, [newsArticles, feedFilter]);
 
-  // Whether to show posts based on filter
-  const showPosts = feedFilter === "all" || feedFilter === "posts_only";
+  const scope = `${personalization.userId}:${feedFilter}`;
+  const ready = !personalization.loading && !personalization.error;
+  const personalizedPosts = usePersonalizedItems(posts.map(postCandidate), personalization.history, scope, ready);
+  const personalizedNews = usePersonalizedItems(filteredNews.map(newsCandidate), personalization.history, scope, ready);
+  const unseenCuriosity = curiosityAsPost &&
+    !personalization.history.some(entry => entry.key === postCandidate(curiosityAsPost).key) &&
+    !personalizedPosts.some(entry => entry.key === postCandidate(curiosityAsPost).key) ? curiosityAsPost : null;
+  // Skip fully read pages automatically; an empty filtered page is not the end.
+  useEffect(() => {
+    if (ready && !loading && !newsLoading && !loadingMore && hasMore &&
+      (showPosts ? personalizedPosts.length : 0) + personalizedNews.length < 8) loadMore();
+  }, [ready, loading, newsLoading, loadingMore, hasMore, showPosts, personalizedPosts.length, personalizedNews.length, posts.length, newsArticles.length, loadMore]);
 
   // Build unified feed: interleave 1 news every 3 posts (or after fewer if not enough posts)
   const unifiedFeed: FeedItem[] = useMemo(() => {
     const items: FeedItem[] = [];
-    const visiblePosts = showPosts ? posts : [];
+    const visiblePosts = showPosts ? personalizedPosts.map(item => item.data) : [];
+    const availableNews = personalizedNews.map(item => item.data);
+    const curiosityAsPost = unseenCuriosity;
     let newsIndex = 0;
 
     // Category-only mode: show only news from that category
@@ -142,7 +170,7 @@ const Index = () => {
       if (curiosityAsPost) {
         items.push({ type: "post", data: curiosityAsPost });
       }
-      filteredNews.forEach(article => {
+      availableNews.forEach(article => {
         items.push({ type: "news", data: article });
       });
       return items;
@@ -159,7 +187,7 @@ const Index = () => {
       if (curiosityAsPost) {
         items.push({ type: "post", data: curiosityAsPost });
       }
-      filteredNews.forEach(article => {
+      availableNews.forEach(article => {
         items.push({ type: "news", data: article });
       });
       return items;
@@ -173,21 +201,21 @@ const Index = () => {
       }
 
       const shouldInsertNews = (i + 1) % 3 === 0 || (visiblePosts.length < 3 && i === visiblePosts.length - 1);
-      if (shouldInsertNews && newsIndex < filteredNews.length) {
-        items.push({ type: "news", data: filteredNews[newsIndex] });
+      if (shouldInsertNews && newsIndex < availableNews.length) {
+        items.push({ type: "news", data: availableNews[newsIndex] });
         newsIndex++;
       }
     }
 
     // Once posts run out, keep showing every remaining loaded article so the
     // observer can request the next news page instead of leaving hidden items.
-    while (newsIndex < filteredNews.length) {
-      items.push({ type: "news", data: filteredNews[newsIndex] });
+    while (newsIndex < availableNews.length) {
+      items.push({ type: "news", data: availableNews[newsIndex] });
       newsIndex++;
     }
 
     return items;
-  }, [posts, filteredNews, curiosityAsPost, curiosity?.id, showPosts]);
+  }, [personalizedPosts, personalizedNews, unseenCuriosity, curiosity?.id, showPosts]);
 
   return (
     <div ref={containerRef} className="min-h-screen">
@@ -200,34 +228,34 @@ const Index = () => {
       
       <FeedContentFilter value={feedFilter} onChange={handleFilterChange} />
       
-      {(loading || newsLoading) && !isRefreshing ? (
+      {(loading || newsLoading || personalization.loading) && !isRefreshing ? (
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      ) : error ? (
+      ) : error || personalization.error ? (
         <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
-          <p className="text-muted-foreground">{error}</p>
+          <p className="text-muted-foreground">{error || 'Não consegui preparar seu feed. Tente novamente em instantes.'}</p>
         </div>
-      ) : posts.length === 0 && !curiosityAsPost && filteredNews.length === 0 ? (
+      ) : unifiedFeed.length === 0 && !hasMore && !loadingMore ? (
         <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
           <Inbox className="h-12 w-12 text-muted-foreground/50 mb-4" />
           <p className="text-lg font-medium text-foreground mb-2">
-            Nenhum post ainda
+            Calma piloto, logo menos te envio mais.
           </p>
-          <p className="text-sm text-muted-foreground">
+          {personalization.history.length === 0 && <p className="text-sm text-muted-foreground">
             Escaneie um carrinho e compartilhe na rede!
-          </p>
+          </p>}
         </div>
       ) : (
         <div className="divide-y divide-border">
           {unifiedFeed.map((item) => (
-              <div key={item.type === "post" ? item.data.id : `news-${(item.data as NewsArticle).id}`}>
+              <ObservedFeedItem key={item.type === "post" ? item.data.id : `news-${item.data.id}`} candidate={item.type === 'post' ? postCandidate(item.data) : newsCandidate(item.data)} onView={personalization.record}>
               {item.type === "post" ? (
                 <PostCard post={item.data as FeedPost} />
               ) : (
                 <FeedNewsCard article={item.data as NewsArticle} />
               )}
-            </div>
+            </ObservedFeedItem>
           ))}
           
           {/* Infinite scroll trigger */}
@@ -236,7 +264,7 @@ const Index = () => {
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
             ) : hasMore ? (
               <div className="h-1" /> 
-            ) : posts.length > 0 ? (
+            ) : unifiedFeed.length > 0 ? (
               <p className="text-xs text-muted-foreground">
                 Calma piloto, logo menos te envio mais.
               </p>

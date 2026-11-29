@@ -32,3 +32,5 @@
 - [x] Corrigir cobertura inferior do scanner e resposta dos controles; sete testes aprovados e captura, troca e fechamento durante análise verificados em 393×852 e 393×706 com câmera de teste; iPhone físico não disponível.
 - [x] Substituir o encerramento do feed pela voz de colecionador escolhida.
 - [x] Manter rolagem contínua com histórico de posts e matérias paginadas, sem itens repetidos; três páginas consecutivas verificadas nos modos misto e por categoria.
+- [x] Salvar visualizações privadas por usuário e priorizar conteúdo inédito conforme interesses, sem mudar cartões durante a leitura.
+- [x] Validar aprendizado, não repetição ao retornar e isolamento do histórico entre contas; 13 testes aprovados e retorno ao feed real sem republicar conteúdo visto.
