@@ -53,7 +53,7 @@ export function FeatureIntroCarousel({ onComplete, onClose, finalLabel = "Começ
           const visual = media[feature.media];
           const Icon = icons[feature.id];
           const active = slide === index;
-          const enter = (delay: number) => reducedMotion ? {} : { initial: { opacity: 0, y: 12 }, animate: active ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }, transition: { duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] } };
+          const enter = (delay: number) => reducedMotion ? {} : { initial: { opacity: 0, y: 12 }, animate: active ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }, transition: { duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] } };
           return <section key={feature.id} aria-label={feature.title} aria-hidden={!active} className="h-full min-w-0 flex-[0_0_100%] overflow-y-auto">
             <div className="mx-auto flex min-h-full w-full max-w-lg flex-col justify-center gap-6 px-6 py-3">
               <div className="relative mx-auto aspect-[4/3] max-h-[38dvh] w-full overflow-hidden rounded-2xl border border-border/60 bg-muted">
