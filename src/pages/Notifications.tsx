@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Send, Loader2, Bell } from "lucide-react";
+import { Send, Loader2, Bell, ShoppingBag } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useScreenTips } from "@/hooks/useScreenTips";
 import { MessagesSheet } from "@/components/messages/MessagesSheet";
@@ -92,6 +92,10 @@ const Notifications = () => {
   };
 
   const handleNotificationClick = (notification: Notification) => {
+    if (notification.type === "listing_photo" && notification.listing_id) {
+      navigate(`/?listing=${notification.listing_id}`);
+      return;
+    }
     if (notification.actor_id) {
       navigate(`/user/${notification.actor_id}`);
     }
@@ -150,7 +154,11 @@ const Notifications = () => {
               )}
             >
               {/* Avatar / Icon */}
-              {notification.type === "push" ? (
+              {notification.type === "listing_photo" ? (
+                <div className="h-11 w-11 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <ShoppingBag className="h-5 w-5 text-primary" />
+                </div>
+              ) : notification.type === "push" ? (
                 <div className="h-11 w-11 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
                   <Bell className="h-5 w-5 text-primary" />
                 </div>
@@ -168,7 +176,7 @@ const Notifications = () => {
 
               {/* Content */}
               <div className="flex-1 text-left min-w-0">
-                {notification.type === "push" ? (
+                {notification.type === "push" || notification.type === "listing_photo" ? (
                   <p className="text-sm text-foreground/90">
                     {notification.message || "Nova notificação"}
                   </p>
@@ -201,8 +209,14 @@ const Notifications = () => {
                 </div>
               )}
 
+              {notification.listing?.image_url && (
+                <div className="h-11 w-11 rounded-md bg-muted overflow-hidden flex-shrink-0">
+                  <img src={notification.listing.image_url} alt="" className="w-full h-full object-contain" />
+                </div>
+              )}
+
               {/* Unread dot for push */}
-              {!notification.is_read && notification.type === "push" && (
+              {!notification.is_read && (notification.type === "push" || notification.type === "listing_photo") && (
                 <div className="w-2.5 h-2.5 rounded-full bg-primary flex-shrink-0" />
               )}
             </Button>

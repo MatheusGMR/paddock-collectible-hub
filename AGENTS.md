@@ -41,3 +41,5 @@
 - Route every scanner shutter (camera-preview, web video, native fallback) through `useQueuedCapture` and fire `CaptureButton` on pointer-down; a tap while the camera starts is queued and fired once, so the first tap is never dropped.
 - Hide moderated (blocked) collectors from others through RLS on profiles, posts and user_collection using `blocked_user_ids()`, and change blocks only through the operator-only `senn-control` function with an audit event; blocking hides data and never deletes it.
 - While the scanner is open, stretch html/body to the shared scanner height (`html[data-scanner-open]`); iOS paints the page background over the native camera wherever the document stops short of the screen.
+
+- Notify wishing collectors in-app from a listings trigger (once per listing via unique index) when an active listing gains its first real photo; matching uses senn_wishes manufacturer/model/max price so it stays server-side and private.

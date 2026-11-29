@@ -775,6 +775,7 @@ export type Database = {
           created_at: string
           id: string
           is_read: boolean
+          listing_id: string | null
           message: string | null
           post_id: string | null
           type: string
@@ -785,6 +786,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_read?: boolean
+          listing_id?: string | null
           message?: string | null
           post_id?: string | null
           type: string
@@ -795,12 +797,20 @@ export type Database = {
           created_at?: string
           id?: string
           is_read?: boolean
+          listing_id?: string | null
           message?: string | null
           post_id?: string | null
           type?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_post_id_fkey"
             columns: ["post_id"]
@@ -2012,6 +2022,7 @@ export type Database = {
       }
       is_admin: { Args: never; Returns: boolean }
       is_senn_operator: { Args: never; Returns: boolean }
+      listing_has_real_photo: { Args: { _url: string }; Returns: boolean }
       mark_push_clicked: { Args: { p_delivery_id: string }; Returns: undefined }
       record_ab_result: {
         Args: {

@@ -4,8 +4,10 @@ export interface Notification {
   id: string;
   user_id: string;
   actor_id: string;
-  type: "like" | "comment" | "follow" | "mention" | "push";
+  type: "like" | "comment" | "follow" | "mention" | "push" | "listing_photo";
   post_id: string | null;
+  listing_id?: string | null;
+  listing?: { image_url: string | null };
   message: string | null;
   is_read: boolean;
   created_at: string;
@@ -49,6 +51,12 @@ export async function getNotifications(limit = 50): Promise<Notification[]> {
     .select("id, image_url")
     .in("id", postIds);
 
+  const listingIds = data?.filter((n) => n.listing_id).map((n) => n.listing_id) || [];
+  const { data: listings } = listingIds.length
+    ? await supabase.from("listings").select("id, image_url").in("id", listingIds)
+    : { data: [] as { id: string; image_url: string | null }[] };
+  const listingMap = new Map(listings?.map((l) => [l.id, l]) || []);
+
   const profileMap = new Map(profiles?.map((p) => [p.user_id, p]) || []);
   const postMap = new Map(posts?.map((p) => [p.id, p]) || []);
 
@@ -57,6 +65,7 @@ export async function getNotifications(limit = 50): Promise<Notification[]> {
     type: n.type as Notification["type"],
     actor: profileMap.get(n.actor_id) || undefined,
     post: n.post_id ? postMap.get(n.post_id) || undefined : undefined,
+    listing: n.listing_id ? listingMap.get(n.listing_id) || undefined : undefined,
   }));
 }
 
