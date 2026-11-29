@@ -1,5 +1,7 @@
 # Project decisions
 
+- Restrict like-row reads to their authenticated owner and comment reads to authenticated viewers of the parent post; retain aggregate post counts so public pages never disclose individual interactions.
+
 - Persist feed impressions and interest strengths in owner-only history with profile-deletion cascade; use timed visibility and engagement, freeze on-screen order, and skip seen pages so personalization stays private and scrolling remains stable.
 
 - Reuse a three-feature, in-place Embla introduction for first-access guidance and native onboarding, suppressing automatic screen spotlights and push prompts during the tour; never navigate or initialize the camera to demonstrate a feature, and retain the native pricing step separately.

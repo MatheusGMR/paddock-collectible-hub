@@ -16,7 +16,7 @@
 - [ ] Conectar provedor WhatsApp diretamente neste Paddock e ativar QR Code, sincronização e alertas de grupos; aguarda credenciais do proprietário, sem dependência de outro projeto.
 - [x] Verificar isolamento entre usuários e acesso exclusivo aos controles.
 - [x] Corrigir os seis alertas selecionados sobre participantes, dados da IA, assinaturas e alteração de fotos; permissões verificadas no banco e seis testes isolados aprovados.
-- [ ] Resolver os cinco alertas selecionados sobre leitura de perfis, coleções, posts, curtidas e comentários; aguarda confirmação sobre preservar ou limitar a visibilidade pública.
+- [ ] Definir limites adicionais de visibilidade pública para perfis, coleções e posts; aguarda escolha do proprietário. Curtidas e comentários corrigidos separadamente.
 - [x] Atualizar cabeçalhos e barra inferior com navegação visual inspirada no Instagram, preservando as cinco abas do Paddock.
 - [x] Uniformizar botões, efeitos de toque e transições de telas e painéis, respeitando movimento reduzido e áreas seguras.
 - [x] Verificar as cinco abas, abertura e fechamento de mensagens, configurações e carrinho, sem erros ou transbordamento em celular e desktop.
@@ -35,3 +35,4 @@
 - [x] Salvar visualizações privadas por usuário e priorizar conteúdo inédito conforme interesses, sem mudar cartões durante a leitura.
 - [x] Validar aprendizado, não repetição ao retornar e isolamento do histórico entre contas; 13 testes aprovados e retorno ao feed real sem republicar conteúdo visto.
 - [x] Solicitar publicação em paddockonline.com e verificar rolagem em modo instalado simulado: Tudo 23→62, Colecionáveis 16→36, Motorsport 16→60 e Carros 16→53, sem chaves repetidas nem erros; aparelho físico indisponível.
+- [x] Corrigir os dois alertas de leitura pública de curtidas e comentários; sete testes aprovados, visitantes bloqueados no app real e nova análise sem os dois alertas críticos.

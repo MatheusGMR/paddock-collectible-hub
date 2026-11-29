@@ -1,0 +1,10 @@
+REVOKE ALL ON public.post_likes, public.post_comments FROM anon;
+GRANT SELECT, INSERT, DELETE ON public.post_likes TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.post_comments TO authenticated;
+GRANT ALL ON public.post_likes, public.post_comments TO service_role;
+ALTER TABLE public.post_likes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.post_comments ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Anyone can view likes" ON public.post_likes;
+CREATE POLICY "Users can read own likes" ON public.post_likes FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS "Anyone can view comments" ON public.post_comments;
+CREATE POLICY "Authenticated users can read comments on visible posts" ON public.post_comments FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.posts WHERE posts.id = post_comments.post_id));
