@@ -6,7 +6,7 @@ export const onboardingFeatures = [
   { id: "music", title: "Trilha da época", headline: "Cada carro tem a sua trilha.", description: "Sugestão de música com recorte histórico: o que tocava no rádio quando o carro real saiu da fábrica.", highlights: ["Recorte histórico", "Abre no Spotify"], media: "music" },
   { id: "garage", title: "Sua Garagem", headline: "Toda a coleção em um só lugar.", description: "Organize por marca, fabricante, país, ano ou nome e acompanhe quantas peças e quanto vale a sua garagem.", highlights: ["Contagem automática", "5 formas de organizar"], media: "garage" },
   { id: "social", title: "Rede Social", headline: "Feita para quem ama carros.", description: "Publique suas peças, descubra garagens inspiradoras e converse com colecionadores de verdade.", highlights: ["Feed de colecionáveis", "Mensagens diretas"], media: "social" },
-  { id: "market", title: "Marketplace", headline: "Compre e venda com um toque.", description: "Anúncios com fotos reais e pagamento pela carteira digital do celular, com segurança do início ao fim.", highlights: ["Carteira digital", "Pagamento protegido"], media: "market" },
+  { id: "market", title: "Marketplace", headline: "Venda mais, pague menos taxa.", description: "Anúncios com fotos reais e pagamento digital rápido, com taxa menor que a dos grandes marketplaces: R$ 1,99 + 4,99% por venda.", highlights: ["Pagamento digital ágil", "Taxas menores"], media: "market" },
 ] as const;
 
 export const canStartFeatureGuide = (screen: string, onboardingComplete: boolean, fullyCompleted: boolean) => screen === "feed" && onboardingComplete && !fullyCompleted;
