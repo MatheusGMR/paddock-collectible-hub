@@ -80,7 +80,7 @@ function areDuplicates(a: NewsArticle, b: NewsArticle): boolean {
 }
 
 // Remove duplicate articles, keeping Portuguese version when available
-function deduplicateArticles(articles: NewsArticle[]): NewsArticle[] {
+export function deduplicateArticles(articles: NewsArticle[]): NewsArticle[] {
   const seen: NewsArticle[] = [];
   
   for (const article of articles) {
@@ -171,9 +171,12 @@ export async function getNewsArticles(options: {
       return dateB - dateA;
     });
     
+    // Deduplication can leave exactly `limit` visible items even when both
+    // language queries confirm that older articles still exist.
+    const rawResultCount = (ptResult.data?.length || 0) + (enResult.data?.length || 0);
     return {
       articles: sorted.slice(0, limit),
-      hasMore: sorted.length > limit,
+      hasMore: rawResultCount > fetchLimit,
     };
   }
   
@@ -212,7 +215,7 @@ export async function getNewsArticles(options: {
     const deduplicated = deduplicateArticles(combined);
     
     // Sort by date within category, Portuguese priority
-    return deduplicated.sort((a, b) => {
+    const articles = deduplicated.sort((a, b) => {
       const dateA = a.published_at ? new Date(a.published_at).getTime() : 0;
       const dateB = b.published_at ? new Date(b.published_at).getTime() : 0;
       
@@ -224,14 +227,18 @@ export async function getNewsArticles(options: {
       
       return dateB - dateA;
     });
+    return { articles, rawCount: (ptResult.data?.length || 0) + (enResult.data?.length || 0) };
   };
   
   // Fetch from all 3 categories in parallel
-  const [collectibles, motorsport, cars] = await Promise.all([
+  const [collectiblesResult, motorsportResult, carsResult] = await Promise.all([
     fetchCategory('collectibles'),
     fetchCategory('motorsport'),
     fetchCategory('cars'),
   ]);
+  const collectibles = collectiblesResult.articles;
+  const motorsport = motorsportResult.articles;
+  const cars = carsResult.articles;
   
   // Interleave articles for STRICTLY balanced display
   // This ensures equal representation regardless of category count
@@ -252,9 +259,9 @@ export async function getNewsArticles(options: {
   
   return {
     articles: deduplicated.slice(0, limit),
-    hasMore: collectibles.length > targetPerCategory || 
-             motorsport.length > targetPerCategory || 
-             cars.length > targetPerCategory,
+    hasMore: collectiblesResult.rawCount > perCategory ||
+             motorsportResult.rawCount > perCategory ||
+             carsResult.rawCount > perCategory,
   };
 }
 

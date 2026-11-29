@@ -30,3 +30,5 @@
 - [x] Verificar gestos, fechamento, conclusão e primeiro acesso em telas pequenas; quatro testes e fluxo autenticado aprovados, sem validação em iPhone real.
 - [x] Aplicar a ilha flutuante à barra inferior, que encolhe ao rolar e cresce ao parar, restaurando o cabeçalho com logo centralizado.
 - [x] Corrigir cobertura inferior do scanner e resposta dos controles; sete testes aprovados e captura, troca e fechamento durante análise verificados em 393×852 e 393×706 com câmera de teste; iPhone físico não disponível.
+- [x] Substituir o encerramento do feed pela voz de colecionador escolhida.
+- [x] Manter rolagem contínua com histórico de posts e matérias paginadas, sem itens repetidos; três páginas consecutivas verificadas nos modos misto e por categoria.

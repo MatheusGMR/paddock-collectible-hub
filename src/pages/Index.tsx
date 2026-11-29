@@ -21,9 +21,22 @@ const Index = () => {
   const [feedFilter, setFeedFilter] = useState<FeedFilter>(() => {
     return (localStorage.getItem("paddock-feed-filter") as FeedFilter) || "all";
   });
-  const { posts, loading, loadingMore, error, hasMore, loadMore, refetch } = useFeedPosts();
+  const { posts, loading, loadingMore: loadingMorePosts, error, hasMore: hasMorePosts, loadMore: loadMorePosts, refetch } = useFeedPosts();
   const { curiosity, loading: curiosityLoading, refresh: refreshCuriosity } = useFeaturedCuriosity();
-  const { articles: newsArticles, loading: newsLoading } = useNewsFeed();
+  const newsCategory = feedFilter === "collectibles" || feedFilter === "motorsport" || feedFilter === "cars" ? feedFilter : null;
+  const {
+    articles: newsArticles,
+    loading: newsLoading,
+    loadingMore: loadingMoreNews,
+    hasMore: hasMoreNews,
+    loadMore: loadMoreNews,
+  } = useNewsFeed(newsCategory, feedFilter !== "posts_only");
+  const hasMore = hasMorePosts || hasMoreNews;
+  const loadingMore = loadingMorePosts || loadingMoreNews;
+  const loadMore = useCallback(() => {
+    loadMorePosts();
+    loadMoreNews();
+  }, [loadMorePosts, loadMoreNews]);
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadMoreTriggerRef = useRef<HTMLDivElement | null>(null);
   
@@ -67,7 +80,7 @@ const Index = () => {
       observer.observe(trigger);
       return () => observer.unobserve(trigger);
     }
-  }, [posts.length]);
+  }, [posts.length, newsArticles.length, feedFilter]);
 
   // Transform curiosity into a post format
   const curiosityAsPost: FeedPost | null = useMemo(() => {
@@ -166,10 +179,11 @@ const Index = () => {
       }
     }
 
+    // Once posts run out, keep showing every remaining loaded article so the
+    // observer can request the next news page instead of leaving hidden items.
     while (newsIndex < filteredNews.length) {
       items.push({ type: "news", data: filteredNews[newsIndex] });
       newsIndex++;
-      if (newsIndex >= Math.max(5, Math.ceil(visiblePosts.length / 2))) break;
     }
 
     return items;
@@ -186,7 +200,7 @@ const Index = () => {
       
       <FeedContentFilter value={feedFilter} onChange={handleFilterChange} />
       
-      {loading && !isRefreshing ? (
+      {(loading || newsLoading) && !isRefreshing ? (
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -206,8 +220,8 @@ const Index = () => {
         </div>
       ) : (
         <div className="divide-y divide-border">
-          {unifiedFeed.map((item, index) => (
-            <div key={item.type === "post" ? item.data.id : `news-${(item.data as NewsArticle).id}-${index}`}>
+          {unifiedFeed.map((item) => (
+              <div key={item.type === "post" ? item.data.id : `news-${(item.data as NewsArticle).id}`}>
               {item.type === "post" ? (
                 <PostCard post={item.data as FeedPost} />
               ) : (
@@ -224,7 +238,7 @@ const Index = () => {
               <div className="h-1" /> 
             ) : posts.length > 0 ? (
               <p className="text-xs text-muted-foreground">
-                Você viu tudo por agora ✨
+                Calma piloto, logo menos te envio mais.
               </p>
             ) : null}
           </div>

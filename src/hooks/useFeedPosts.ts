@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { uniqueFeedItems } from "@/lib/feedPagination";
 
 export interface FeedPost {
   id: string;
@@ -40,9 +41,6 @@ export interface FeedPost {
 
 const PAGE_SIZE = 10;
 
-// 3-day window in milliseconds
-const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
-
 // Format relative time
 const formatRelativeTime = (dateString: string): string => {
   const date = new Date(dateString);
@@ -71,16 +69,14 @@ const fetchFollowingIds = async (userId: string | undefined): Promise<string[]> 
 };
 
 /** Fetch a page of posts with all related data */
-const fetchPostsPage = async (
+export const fetchPostsPage = async (
   pageParam: number,
   followingIds: string[]
 ): Promise<{ posts: FeedPost[]; nextPage: number | undefined }> => {
   const from = pageParam * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
-  // Only fetch posts from the last 3 days for the timeline feel
-  const threeDaysAgo = new Date(Date.now() - THREE_DAYS_MS).toISOString();
-
+  // Keep the journey going through the full post history, newest first.
   const { data: postsData, error: postsError } = await supabase
     .from("posts")
     .select(`
@@ -93,7 +89,6 @@ const fetchPostsPage = async (
       user_id,
       collection_item_id
     `)
-    .gte("created_at", threeDaysAgo)
     .order("created_at", { ascending: false })
     .range(from, to);
 
@@ -102,24 +97,6 @@ const fetchPostsPage = async (
   const hasMore = postsData && postsData.length >= PAGE_SIZE;
 
   if (!postsData || postsData.length === 0) {
-    // If no posts in 3-day window on first page, fetch any recent posts
-    if (pageParam === 0) {
-      const { data: fallbackPosts } = await supabase
-        .from("posts")
-        .select(`
-          id, image_url, caption, likes_count, comments_count,
-          created_at, user_id, collection_item_id
-        `)
-        .order("created_at", { ascending: false })
-        .limit(PAGE_SIZE);
-
-      if (!fallbackPosts || fallbackPosts.length === 0) {
-        return { posts: [], nextPage: undefined };
-      }
-
-      const mapped = await mapPostsToFeedPosts(fallbackPosts, followingIds);
-      return { posts: mapped, nextPage: undefined };
-    }
     return { posts: [], nextPage: undefined };
   }
 
@@ -264,8 +241,8 @@ export const useFeedPosts = () => {
     enabled: !!user?.id,
   });
 
-  // Flatten all pages into a single posts array
-  const posts: FeedPost[] = data?.pages.flatMap(page => page.posts) || [];
+  // Offset shifts caused by new posts must never show the same card twice.
+  const posts: FeedPost[] = uniqueFeedItems(data?.pages.map(page => page.posts) || []);
 
   const loadMore = useCallback(() => {
     if (!isFetchingNextPage && hasNextPage) {
