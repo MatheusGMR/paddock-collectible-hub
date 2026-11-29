@@ -1,22 +1,12 @@
 export const onboardingFeatures = [
-  {
-    id: "collect", title: "Colecionar",
-    headline: "Cada miniatura, uma descoberta.",
-    description: "Capture seus carrinhos e descubra identificação, origem, raridade e valor estimado. Sua coleção organizada, peça por peça.",
-    media: "scan", note: "",
-  },
-  {
-    id: "buy", title: "Comprar",
-    headline: "A próxima peça da sua coleção.",
-    description: "Explore modelos anunciados, compare preços e organize seus desejos com a Senn para encontrar as miniaturas que você procura.",
-    media: "collection", note: "Alertas dos seus grupos de WhatsApp estarão disponíveis após a conexão da Senn.",
-  },
-  {
-    id: "share", title: "Compartilhar",
-    headline: "Uma paixão que ganha companhia.",
-    description: "Mostre suas miniaturas, descubra coleções inspiradoras e converse com quem também ama carros. Cada conquista merece ser compartilhada.",
-    media: "social", note: "",
-  },
+  { id: "capture", title: "Captura", headline: "Aponte. Toque. Está na garagem.", description: "Fotografe uma miniatura ou várias de uma vez. O Paddock recorta cada peça e guarda a foto original.", highlights: ["Uma ou várias peças", "Recorte automático"], media: "capture" },
+  { id: "identify", title: "Identificação", headline: "Marca, modelo e ano em segundos.", description: "Reconhecimento treinado em miniaturas: fabricante, escala, série e o carro real que inspirou a peça.", highlights: ["Fabricante e escala", "Carro real de origem"], media: "identify" },
+  { id: "rarity", title: "Índice de Raridade", headline: "Saiba o quão especial é a sua peça.", description: "Raridade, exclusividade, estado, fabricante, idade e escala viram uma nota de 0 a 100. Acima de 70, peça única.", highlights: ["Nota de 0 a 100", "6 critérios"], media: "rarity" },
+  { id: "pricing", title: "Índice de Precificação", headline: "O valor justo da sua coleção.", description: "Estimativa de mercado que combina avaliação da IA, preços pagos e palpites da comunidade.", highlights: ["Valor de mercado", "Total da garagem"], media: "pricing" },
+  { id: "music", title: "Trilha da época", headline: "Cada carro tem a sua trilha.", description: "Sugestão de música com recorte histórico: o que tocava no rádio quando o carro real saiu da fábrica.", highlights: ["Recorte histórico", "Abre no Spotify"], media: "music" },
+  { id: "garage", title: "Sua Garagem", headline: "Toda a coleção em um só lugar.", description: "Organize por marca, fabricante, país, ano ou nome e acompanhe quantas peças e quanto vale a sua garagem.", highlights: ["Contagem automática", "5 formas de organizar"], media: "garage" },
+  { id: "social", title: "Rede Social", headline: "Feita para quem ama carros.", description: "Publique suas peças, descubra garagens inspiradoras e converse com colecionadores de verdade.", highlights: ["Feed de colecionáveis", "Mensagens diretas"], media: "social" },
+  { id: "market", title: "Marketplace", headline: "Compre e venda com um toque.", description: "Anúncios com fotos reais e pagamento pela carteira digital do celular, com segurança do início ao fim.", highlights: ["Carteira digital", "Pagamento protegido"], media: "market" },
 ] as const;
 
 export const canStartFeatureGuide = (screen: string, onboardingComplete: boolean, fullyCompleted: boolean) => screen === "feed" && onboardingComplete && !fullyCompleted;

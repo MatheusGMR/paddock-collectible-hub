@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { canStartFeatureGuide, onboardingFeatures } from "../data/onboardingFeatures";
 
 describe("first-access feature introduction", () => {
-  it("presents the three requested feature areas in order", () => {
-    expect(onboardingFeatures.map(feature => feature.id)).toEqual(["collect", "buy", "share"]);
+  it("presents the eight requested feature areas in order", () => {
+    expect(onboardingFeatures.map(feature => feature.id)).toEqual(["capture", "identify", "rarity", "pricing", "music", "garage", "social", "market"]);
   });
   it("starts only from home after onboarding is ready", () => {
     expect(canStartFeatureGuide("feed", true, false)).toBe(true);
