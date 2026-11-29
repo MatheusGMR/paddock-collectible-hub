@@ -34,3 +34,4 @@
 - [x] Manter rolagem contínua com histórico de posts e matérias paginadas, sem itens repetidos; três páginas consecutivas verificadas nos modos misto e por categoria.
 - [x] Salvar visualizações privadas por usuário e priorizar conteúdo inédito conforme interesses, sem mudar cartões durante a leitura.
 - [x] Validar aprendizado, não repetição ao retornar e isolamento do histórico entre contas; 13 testes aprovados e retorno ao feed real sem republicar conteúdo visto.
+- [x] Solicitar publicação em paddockonline.com e verificar rolagem em modo instalado simulado: Tudo 23→62, Colecionáveis 16→36, Motorsport 16→60 e Carros 16→53, sem chaves repetidas nem erros; aparelho físico indisponível.
