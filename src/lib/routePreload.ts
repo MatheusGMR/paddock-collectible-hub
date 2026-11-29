@@ -7,7 +7,8 @@ const routeImports: Record<string, () => Promise<unknown>> = {
   "/profile": () => import("@/pages/Profile"),
 };
 
-export const preloadRoute = (path: string) => {
+export const preloadRoute = (path: string): Promise<void> => {
   const load = routeImports[path];
-  if (load) void load().catch(() => undefined);
+  if (!load) return Promise.resolve();
+  return load().then(() => undefined).catch(() => undefined);
 };

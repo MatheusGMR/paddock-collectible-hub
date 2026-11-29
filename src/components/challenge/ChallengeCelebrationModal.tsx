@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Gift, PartyPopper, Sparkles, Check, Car } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { useCollectionChallenge } from "@/hooks/useCollectionChallenge";
 import confetti from "canvas-confetti";
 
 export const ChallengeCelebrationModal = () => {
+  const { pathname } = useLocation();
   const { showCelebration, claimReward, dismissCelebration, current, target } = useCollectionChallenge();
   const { t } = useLanguage();
   const [isClaiming, setIsClaiming] = useState(false);
@@ -58,7 +60,8 @@ export const ChallengeCelebrationModal = () => {
     }
   };
 
-  if (!showCelebration) return null;
+  // A celebração nunca pode cobrir os controles da câmera.
+  if (!showCelebration || pathname.startsWith("/scanner")) return null;
 
   return (
     <AnimatePresence>

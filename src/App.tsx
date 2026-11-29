@@ -329,13 +329,15 @@ const SubscriptionFlow = ({ children }: { children: React.ReactNode }) => {
 const AppContent = () => {
   const location = useLocation();
   const { user, loading } = useAuth();
+  const { isLoading: subscriptionLoading } = useSubscription();
   const navigate = useNavigate();
   const isInstalledApp = Capacitor.isNativePlatform() || window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-  // Warm common tabs only after login, without loading the scanner/camera on idle.
+  // Load the scanner module before its first tap; mounting it still starts the camera.
   useEffect(() => {
     if (!user || loading) return;
-    const warm = () => ["/", "/mercado", "/notifications", "/profile"].forEach(preloadRoute);
+    void preloadRoute("/scanner");
+    const warm = () => ["/", "/mercado", "/notifications", "/profile"].forEach((path) => void preloadRoute(path));
     const id = globalThis.setTimeout(warm, 1200);
     return () => globalThis.clearTimeout(id);
   }, [user?.id, loading]);
@@ -347,6 +349,18 @@ const AppContent = () => {
   
   const [showSplash, setShowSplash] = useState(!isPublicView);
   const [initialAuthChecked, setInitialAuthChecked] = useState(isPublicView);
+  const initialPathRef = useRef(location.pathname);
+  const [initialRouteReady, setInitialRouteReady] = useState(isPublicView);
+
+  useEffect(() => {
+    let active = true;
+    void preloadRoute(initialPathRef.current).then(() => {
+      if (active) setInitialRouteReady(true);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const appReady = initialRouteReady && !loading && (!user || !subscriptionLoading);
 
   // If we just returned from an OAuth provider, the URL can contain callback params.
   // We must NOT redirect away (and drop query/hash) before the auth client exchanges them.
@@ -386,9 +400,9 @@ const AppContent = () => {
   }, [location.pathname, location.search, navigate]);
 
   // After splash completes, mark it as done
-  const handleSplashComplete = () => {
+  const handleSplashComplete = useCallback(() => {
     setShowSplash(false);
-  };
+  }, []);
 
   // Only redirect to auth once after initial auth check
   useEffect(() => {
@@ -423,7 +437,7 @@ const AppContent = () => {
 
   return (
     <>
-      {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
+      {showSplash && <SplashScreen ready={appReady} onComplete={handleSplashComplete} />}
       <AnalyticsTracker />
       <SubscriptionFlow>
         <Suspense fallback={<RouteFallback />}>

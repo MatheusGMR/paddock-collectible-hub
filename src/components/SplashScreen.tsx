@@ -4,35 +4,43 @@ import paddockSplashLogo from "@/assets/paddock-splash-logo.png";
 interface SplashScreenProps {
   onComplete: () => void;
   minimumDuration?: number;
+  /** The app stays covered until its session and initial screen are ready. */
+  ready?: boolean;
 }
 
-export const SplashScreen = ({ 
-  onComplete, 
-  minimumDuration = 450 
+export const SplashScreen = ({
+  onComplete,
+  minimumDuration = 450,
+  ready = true,
 }: SplashScreenProps) => {
   const [isVisible, setIsVisible] = useState(true);
   const [isFading, setIsFading] = useState(false);
 
   useEffect(() => {
-    // Minimum display time for brand recognition
+    if (!ready) return;
+    let completionTimer: ReturnType<typeof setTimeout> | undefined;
+    // Minimum display time for brand recognition, counted once the app is ready.
     const timer = setTimeout(() => {
       setIsFading(true);
       // Allow fade animation to complete before calling onComplete
-      setTimeout(() => {
+      completionTimer = setTimeout(() => {
         setIsVisible(false);
         onComplete();
       }, 180);
     }, minimumDuration);
 
-    return () => clearTimeout(timer);
-  }, [onComplete, minimumDuration]);
+    return () => {
+      clearTimeout(timer);
+      if (completionTimer) clearTimeout(completionTimer);
+    };
+  }, [onComplete, minimumDuration, ready]);
 
   if (!isVisible) return null;
 
   return (
     <div
       className={`
-        fixed inset-0 z-[100] flex items-center justify-center
+        fixed inset-0 z-[200] flex items-center justify-center
         transition-opacity duration-400 ease-out
         ${isFading ? "opacity-0" : "opacity-100"}
       `}
