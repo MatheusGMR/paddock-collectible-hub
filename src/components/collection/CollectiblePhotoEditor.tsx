@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { RotateCcw, Loader2, Minus, Plus } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface Props {
@@ -13,10 +13,9 @@ interface Props {
   onReplace?: (file: File) => void;
 }
 
-export function CollectiblePhotoEditor({ open, onOpenChange, source, onSave, legacy, onReplace }: Props) {
+export function CollectiblePhotoEditor({ open, onOpenChange, source, onSave, legacy }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const gestureRef = useRef<
     | { type: "drag"; x: number; y: number; offsetX: number; offsetY: number }
@@ -106,7 +105,7 @@ export function CollectiblePhotoEditor({ open, onOpenChange, source, onSave, leg
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="z-[100] w-[calc(100vw-1.5rem)] max-w-lg max-h-[92dvh] overflow-y-auto rounded-lg bg-background p-4 sm:p-6">
         <DialogHeader><DialogTitle>Ajustar foto</DialogTitle></DialogHeader>
-        {legacy && <p className="text-xs text-muted-foreground">A foto original não está disponível para este item. Você pode ajustar a imagem salva ou escolher outra foto.</p>}
+        {legacy && <p className="text-xs text-muted-foreground">A foto original não está disponível para este item. Você pode ajustar a imagem salva.</p>}
         <div className="relative w-full aspect-[4/3] overflow-hidden rounded-md bg-muted">
           <canvas
             ref={canvasRef} width={1200} height={900}
@@ -151,13 +150,7 @@ export function CollectiblePhotoEditor({ open, onOpenChange, source, onSave, leg
           )}
         </div>
         <p className="text-xs text-muted-foreground">Use dois dedos para ampliar ou reduzir. Arraste para posicionar o carrinho.</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="ghost" size="icon" title="Reduzir foto" aria-label="Reduzir foto" disabled={!ready || zoom <= 0.5} onClick={() => updateTransform(Math.max(0.5, transformRef.current.zoom / 1.2), transformRef.current.offset)}><Minus className="h-4 w-4" /></Button>
-          <Button type="button" variant="ghost" size="icon" title="Ampliar foto" aria-label="Ampliar foto" disabled={!ready || zoom >= 8} onClick={() => updateTransform(Math.min(8, transformRef.current.zoom * 1.2), transformRef.current.offset)}><Plus className="h-4 w-4" /></Button>
-          <Button type="button" variant="ghost" size="icon" title="Restaurar enquadramento" aria-label="Restaurar enquadramento" onClick={() => updateTransform(1, { x: 0, y: 0 })}><RotateCcw className="h-4 w-4" /></Button>
-          {onReplace && <><input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) onReplace(file); e.target.value = ""; }} /><Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>Outra foto</Button></>}
-          <div className="flex-1" />
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+        <div className="flex justify-end">
           <Button type="button" onClick={save} disabled={!ready || saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}</Button>
         </div>
       </DialogContent>
