@@ -16,6 +16,9 @@ import { useScreenTips } from "@/hooks/useScreenTips";
 import { getTierLabel, getTierColor, getTierBgColor } from "@/lib/priceIndex";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { hasListingPhoto } from "@/lib/listingPhoto";
+import { useListingPhoto } from "@/hooks/useListingPhoto";
+import { LazyThumb } from "@/components/ui/lazy-thumb";
 
 interface MarketplaceListing {
   id: string;
@@ -127,7 +130,7 @@ const Mercado = () => {
         seller: l.user_id ? profilesMap.get(l.user_id) || null : null,
       }));
 
-      return mapped;
+      return mapped.filter(hasListingPhoto);
     },
   });
 
@@ -173,12 +176,11 @@ const Mercado = () => {
           <>
             <div className="grid grid-cols-2 gap-3">
               {listings.map((listing) => (
-                <div key={listing.id} data-tip={listings.indexOf(listing) === 0 ? "mercado-listing" : undefined}>
                 <MarketplaceCard
+                  key={listing.id}
                   listing={listing}
                   onClick={() => navigate(`/listing/${listing.id}`)}
                 />
-                </div>
               ))}
             </div>
 
@@ -207,6 +209,9 @@ const MarketplaceCard = ({ listing, onClick }: { listing: MarketplaceListing; on
   const tier = item?.rarity_tier || "common";
   const borderClass = tierBorderAccent[tier] || tierBorderAccent.common;
   const glowClass = tierGlowShadow[tier] || "";
+  const photo = useListingPhoto(listing.image_url);
+  if (photo.status === "unavailable" || !photo.url) return null;
+  if (photo.status === "loading") return <Skeleton className="aspect-square rounded-xl" />;
 
   return (
     <div
@@ -221,11 +226,13 @@ const MarketplaceCard = ({ listing, onClick }: { listing: MarketplaceListing; on
       <button onClick={onClick} className="w-full text-left active:scale-[0.98] transition-transform">
         {/* Image */}
         <div className="relative aspect-square overflow-hidden bg-muted">
-          <img
-            src={listing.image_url}
+          <LazyThumb
+            src={photo.url}
             alt={listing.title}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            loading="lazy"
+            width={400}
+            resize="contain"
+            onError={photo.onError}
+            className="h-full w-full object-contain"
           />
 
           {/* Rarity badge - top left */}

@@ -26,6 +26,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { formatPrice } from "@/data/marketplaceSources";
+import { requireListingPhoto } from "@/lib/listingPhoto";
 
 interface BoundingBox {
   x: number;
@@ -347,6 +348,10 @@ export const SellerImport = () => {
 
   const publishItems = async () => {
     if (!user || selectedItems.length === 0) return;
+    if (selectedItems.some(item => !item.customImageBase64 && !item.croppedImageUrl)) {
+      toast.error("Adicione a foto real de cada colecionável selecionado antes de publicar.");
+      return;
+    }
     setPhase("publishing");
     setPublishing(true);
     setPublishProgress({ current: 0, total: selectedItems.length });
@@ -365,14 +370,8 @@ export const SellerImport = () => {
           imageUrl = await uploadImageToStorage(imageSource, user.id, idx);
         }
 
-        // Fallback placeholder
-        if (!imageUrl) {
-          imageUrl = `https://placehold.co/400x400/1a1a2e/e0e0e0?text=${encodeURIComponent(
-            item.brand && item.model
-              ? `${item.brand} ${item.model}`
-              : item.title.substring(0, 20)
-          )}`;
-        }
+        // A failed upload never becomes a public announcement with a text tile.
+        imageUrl = await requireListingPhoto(imageUrl);
 
         // 2. Create item in items table
         const { data: itemData, error: itemError } = await supabase

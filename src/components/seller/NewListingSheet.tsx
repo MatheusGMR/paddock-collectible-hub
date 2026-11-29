@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Plus, ImagePlus } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { hasListingPhoto, requireListingPhoto } from "@/lib/listingPhoto";
 
 interface NewListingSheetProps {
   open: boolean;
@@ -71,13 +72,14 @@ export const NewListingSheet = ({ open, onOpenChange, onCreated, storeName }: Ne
 
     setSaving(true);
     try {
+      const photoUrl = await requireListingPhoto(imageUrl);
       const { error } = await supabase.from("listings").insert({
         user_id: user.id,
         title: title.trim(),
         description: description.trim() || null,
         price: parsedPrice,
         currency: "BRL",
-        image_url: imageUrl,
+        image_url: photoUrl,
         source: "paddock",
         source_name: storeName || "Paddock",
         source_country: "BR",
@@ -168,7 +170,7 @@ export const NewListingSheet = ({ open, onOpenChange, onCreated, storeName }: Ne
 
           <Button
             onClick={handleCreate}
-            disabled={saving || uploading || !title || !price || !imageUrl}
+            disabled={saving || uploading || !title || !price || !hasListingPhoto({ image_url: imageUrl })}
             className="w-full gap-2"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}

@@ -3,6 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { SourceBadge } from "./SourceBadge";
 import { formatPrice, getSourceByCode } from "@/data/marketplaceSources";
 import { cn } from "@/lib/utils";
+import { useListingPhoto } from "@/hooks/useListingPhoto";
+import { LazyThumb } from "@/components/ui/lazy-thumb";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export interface Listing {
   id: string;
@@ -29,6 +32,7 @@ export const ListingCard = ({ listing, onClick }: ListingCardProps) => {
   const isExternal = !!listing.external_url;
   const isInternal = listing.source === "paddock";
   const sourceData = getSourceByCode(listing.source);
+  const photo = useListingPhoto(listing.image_url);
 
   const handleClick = () => {
     if (isInternal) {
@@ -42,6 +46,9 @@ export const ListingCard = ({ listing, onClick }: ListingCardProps) => {
     }
   };
 
+  if (photo.status === "unavailable" || !photo.url) return null;
+  if (photo.status === "loading") return <Skeleton className="aspect-square rounded-xl" />;
+
   return (
     <button
       onClick={handleClick}
@@ -53,11 +60,13 @@ export const ListingCard = ({ listing, onClick }: ListingCardProps) => {
     >
       {/* Image */}
       <div className="relative aspect-square overflow-hidden bg-muted">
-        <img
-          src={listing.image_url}
+        <LazyThumb
+          src={photo.url}
           alt={listing.title}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          loading="lazy"
+          width={400}
+          resize="contain"
+          onError={photo.onError}
+          className="h-full w-full object-contain"
         />
 
         {/* Country Badge */}

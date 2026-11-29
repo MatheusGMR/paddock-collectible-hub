@@ -1,23 +1,5 @@
 [
   "/miniaturas.html",
-  "/miniaturas/chevrolet.html",
-  "/miniaturas/chevrolet/opala-diplomata.html",
-  "/miniaturas/chevrolet/bel-air.html",
-  "/miniaturas/chevrolet/opala-ss.html",
-  "/miniaturas/citroen.html",
-  "/miniaturas/citroen/traction-avant.html",
-  "/miniaturas/ferrari.html",
-  "/miniaturas/ferrari/f40.html",
-  "/miniaturas/fiat.html",
-  "/miniaturas/fiat/147.html",
   "/miniaturas/ford.html",
-  "/miniaturas/ford/beller.html",
-  "/miniaturas/ford/maverick.html",
-  "/miniaturas/ford/rural.html",
-  "/miniaturas/volkswagen.html",
-  "/miniaturas/volkswagen/passat.html",
-  "/miniaturas/volkswagen/kombi.html",
-  "/miniaturas/volkswagen/gol-gt.html",
-  "/miniaturas/volkswagen/karmann-ghia.html",
-  "/miniaturas/volkswagen/fusca.html"
+  "/miniaturas/ford/beller.html"
 ]

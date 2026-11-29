@@ -22,7 +22,7 @@
 - [x] Verificar as cinco abas, abertura e fechamento de mensagens, configurações e carrinho, sem erros ou transbordamento em celular e desktop.
 - [x] Criar catálogo público por marca e modelo com anúncios públicos, preços e fotos disponíveis, HTML indexável e sitemap.
 - [x] Verificar navegação do catálogo sem login em celular e computador.
-- [ ] Completar fotos de 13 anúncios com imagens provisórias; aguarda fotos reais dos anunciantes ou do proprietário.
+- [ ] Receber fotos reais dos 13 anúncios com imagens de texto; anúncios ocultos da vitrine e do catálogo até o envio pelo proprietário ou pelos anunciantes.
 - [x] Corrigir idioma da home e mostrar apresentação aos visitantes sem interromper sessões, app instalado ou links de login e anúncios; nove testes e navegação autenticada verificados.
 - [x] Ampliar painel da Senn neste Paddock com histórico de leituras, alertas, preferências e desejos, filtros e paginação exclusivos do proprietário.
 - [x] Verificar acesso do proprietário com preferência real e busca, bloqueio de visitantes e regras de acesso exclusivas; manter transporte WhatsApp pendente sem simulação.
@@ -38,3 +38,4 @@
 - [x] Corrigir os dois alertas de leitura pública de curtidas e comentários; sete testes aprovados, visitantes bloqueados no app real e nova análise sem os dois alertas críticos.
 - [x] Reduzir travamentos do envio de dez fotos: fila limitada, câmera sem detecção ao fundo e tentativas explícitas; dez fotos grandes analisadas no serviço real, cancelamento verificado sem reiniciar o lote e originais preservados.
 - [x] Tornar Adicionar e Descartar imediatos nas revisões, com salvamento silencioso e recuperação explícita de falhas; 17 testes aprovados e três fotos reais revisadas, duas adicionadas e uma descartada sem aguardar o envio, com leitura e fotos confirmadas no perfil após navegar.
+- [x] Garantir foto real nos cards, lojas e detalhes de anúncios, com abertura ampliada e bloqueio de publicação sem foto válida; 12 testes aprovados, foto real verificada no celular e publicação temporária com foto confirmada e removida após o teste.

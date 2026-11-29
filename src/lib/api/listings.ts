@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { hasListingPhoto } from "@/lib/listingPhoto";
 
 export interface Listing {
   id: string;
@@ -50,7 +51,7 @@ export const fetchExternalListings = async (
       };
     }
 
-    return data || {
+    return data ? { ...data, listings: data.listings.filter(hasListingPhoto) } : {
       success: false,
       listings: [],
       total: 0,
@@ -88,7 +89,7 @@ export const getInternalListings = async (
     return [];
   }
 
-  return (data || []).map((listing) => ({
+  return (data || []).filter(hasListingPhoto).map((listing) => ({
     id: listing.id,
     title: listing.title,
     price: listing.price,

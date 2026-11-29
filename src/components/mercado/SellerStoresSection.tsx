@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { cn } from "@/lib/utils";
+import { hasListingPhoto } from "@/lib/listingPhoto";
 
 interface SellerStore {
   user_id: string;
@@ -47,7 +48,7 @@ export const SellerStoresSection = () => {
             .in("user_id", sellerIds),
           supabase
             .from("listings")
-            .select("user_id")
+            .select("user_id, image_url")
             .in("user_id", sellerIds)
             .eq("status", "active"),
         ]);
@@ -58,8 +59,8 @@ export const SellerStoresSection = () => {
 
         // Count listings per seller
         const countMap = new Map<string, number>();
-        (listingsRes.data || []).forEach((l) => {
-          countMap.set(l.user_id!, (countMap.get(l.user_id!) || 0) + 1);
+        (listingsRes.data || []).filter(hasListingPhoto).forEach((l) => {
+          if (l.user_id) countMap.set(l.user_id, (countMap.get(l.user_id) || 0) + 1);
         });
 
         const mapped: SellerStore[] = sellers
@@ -133,7 +134,7 @@ export const SellerStoresSection = () => {
 
             <Badge variant="secondary" className="text-[10px] px-2 py-0.5">
               <ShoppingBag className="h-2.5 w-2.5 mr-1" />
-              {store.listing_count} {t.items}
+              {store.listing_count} {store.listing_count === 1 ? (language === "pt-BR" ? "anúncio" : "listing") : t.items}
             </Badge>
           </button>
         ))}

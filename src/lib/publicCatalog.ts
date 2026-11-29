@@ -40,6 +40,8 @@ export function realPhoto(url: string): string | null {
 export function catalogEntries(listings: PublicListing[]): CatalogEntry[] {
   return listings.flatMap(listing => {
     if (listing.status !== "active" || listing.currency !== "BRL" || !Number.isFinite(Number(listing.price)) || Number(listing.price) <= 0) return [];
+    const photo = realPhoto(listing.image_url);
+    if (!photo) return [];
     let brand = meaningful(listing.items?.real_car_brand) ? listing.items?.real_car_brand.trim() ?? "" : "";
     let model = meaningful(listing.items?.real_car_model) ? listing.items?.real_car_model.trim() ?? "" : "";
     // Explicit seller title is a fallback, not a new AI identification.
@@ -49,7 +51,7 @@ export function catalogEntries(listings: PublicListing[]): CatalogEntry[] {
       brand = match[1]; model = match[2];
     }
     if (!slug(brand) || !slug(model) || /\b(avião|aviação|aeromodelo|aircraft|airplane)\b/i.test(`${brand} ${model} ${listing.title}`)) return [];
-    return [{ ...listing, price: Number(listing.price), brand, model, photo: realPhoto(listing.image_url), brandPath: `/miniaturas/${slug(brand)}.html`, modelPath: `/miniaturas/${slug(brand)}/${slug(model)}.html` }];
+    return [{ ...listing, price: Number(listing.price), brand, model, photo, brandPath: `/miniaturas/${slug(brand)}.html`, modelPath: `/miniaturas/${slug(brand)}/${slug(model)}.html` }];
   });
 }
 

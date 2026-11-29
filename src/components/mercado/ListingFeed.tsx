@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { ListingCard, Listing } from "./ListingCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { hasListingPhoto } from "@/lib/listingPhoto";
 
 interface ListingFeedProps {
   listings: Listing[];
@@ -18,6 +19,7 @@ export const ListingFeed = ({
 }: ListingFeedProps) => {
   const observerTarget = useRef<HTMLDivElement>(null);
   const { t } = useLanguage();
+  const photoListings = listings.filter(hasListingPhoto);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -36,7 +38,7 @@ export const ListingFeed = ({
     return () => observer.disconnect();
   }, [hasMore, isLoading, onLoadMore]);
 
-  if (isLoading && listings.length === 0) {
+  if (isLoading && photoListings.length === 0) {
     return (
       <div className="grid grid-cols-2 gap-3 p-4">
         {Array.from({ length: 6 }).map((_, i) => (
@@ -50,7 +52,7 @@ export const ListingFeed = ({
     );
   }
 
-  if (listings.length === 0) {
+  if (photoListings.length === 0 && !hasMore) {
     return (
       <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
         <p className="text-lg font-medium text-foreground">{t.mercado.noListingsFound}</p>
@@ -64,7 +66,7 @@ export const ListingFeed = ({
   return (
     <div className="p-4 pb-20">
       <div className="grid grid-cols-2 gap-3">
-        {listings.map((listing) => (
+        {photoListings.map((listing) => (
           <ListingCard key={listing.id} listing={listing} />
         ))}
       </div>

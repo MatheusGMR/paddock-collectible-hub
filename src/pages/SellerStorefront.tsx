@@ -23,6 +23,10 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { hasListingPhoto } from "@/lib/listingPhoto";
+import { useListingPhoto } from "@/hooks/useListingPhoto";
+import { LazyThumb } from "@/components/ui/lazy-thumb";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { formatPrice } from "@/data/marketplaceSources";
 import { isFollowing, followUser, unfollowUser, getFollowCounts } from "@/lib/database";
@@ -140,7 +144,7 @@ const SellerStorefront = () => {
       setFollowCounts(counts);
 
       // Get listings with item data for rarity
-      const rawListings = (listingsRes.data || []) as StoreListing[];
+      const rawListings = ((listingsRes.data || []) as StoreListing[]).filter(hasListingPhoto);
       const itemIds = rawListings.map((l) => l.item_id).filter(Boolean) as string[];
 
       let itemMap: Record<string, { rarity_tier: string | null; real_car_brand: string; real_car_model: string }> = {};
@@ -508,14 +512,19 @@ const StatItem = ({ value, label }: { value: number; label: string }) => (
 
 const ListingGridItem = ({ listing, onPress }: { listing: ListingWithItem; onPress: () => void }) => {
   const rarityClass = listing.rarity_tier ? RARITY_COLORS[listing.rarity_tier] || RARITY_COLORS["Common"] : null;
+  const photo = useListingPhoto(listing.image_url);
+  if (photo.status === "unavailable" || !photo.url) return null;
+  if (photo.status === "loading") return <Skeleton className="aspect-square" />;
 
   return (
     <button onClick={onPress} className="relative aspect-square overflow-hidden bg-card group">
-      <img
-        src={listing.image_url}
+      <LazyThumb
+        src={photo.url}
         alt={listing.title}
-        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-        loading="lazy"
+        width={400}
+        resize="contain"
+        onError={photo.onError}
+        className="h-full w-full object-contain"
       />
       {/* Rarity badge */}
       {listing.rarity_tier && (
@@ -541,6 +550,9 @@ const RankingListItem = ({
   onPress: () => void;
 }) => {
   const rarityClass = listing.rarity_tier ? RARITY_COLORS[listing.rarity_tier] || RARITY_COLORS["Common"] : null;
+  const photo = useListingPhoto(listing.image_url);
+  if (photo.status === "unavailable" || !photo.url) return null;
+  if (photo.status === "loading") return <Skeleton className="h-20 w-full" />;
 
   return (
     <button onClick={onPress} className="flex items-center gap-3 w-full px-4 py-3 hover:bg-accent/50 transition-colors text-left">
@@ -548,7 +560,7 @@ const RankingListItem = ({
         {rank}
       </span>
       <div className="h-14 w-14 rounded-lg overflow-hidden bg-muted shrink-0">
-        <img src={listing.image_url} alt="" className="h-full w-full object-cover" loading="lazy" />
+        <LazyThumb src={photo.url} alt={listing.title} width={160} resize="contain" onError={photo.onError} className="h-full w-full object-contain" />
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-foreground truncate">{listing.title}</p>

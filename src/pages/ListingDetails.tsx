@@ -18,6 +18,8 @@ import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { trackListingEvent } from "@/lib/api/listingEvents";
 import { shareViaWhatsApp, getListingShareUrl } from "@/lib/shareWhatsApp";
+import { useListingPhoto } from "@/hooks/useListingPhoto";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 interface ListingData {
   id: string;
@@ -73,6 +75,8 @@ export default function ListingDetails() {
   const [sellerStats, setSellerStats] = useState<{ collection: number; followers: number; averageIndex: number | null } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const photo = useListingPhoto(listing?.image_url);
 
   useEffect(() => {
     if (id) trackListingEvent(id, "view");
@@ -136,7 +140,7 @@ export default function ListingDetails() {
 
   const sourceData = listing ? getSourceByCode(listing.source) : null;
 
-  if (isLoading) {
+  if (isLoading || (listing && photo.status === "loading")) {
     return (
       <div className="min-h-screen bg-background">
         <div className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur pt-safe">
@@ -158,7 +162,7 @@ export default function ListingDetails() {
     );
   }
 
-  if (error || !listing) {
+  if (error || !listing || photo.status === "unavailable" || !photo.url) {
     return (
       <div className="min-h-screen bg-background">
         <div className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur pt-safe">
@@ -166,11 +170,12 @@ export default function ListingDetails() {
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
               <ArrowLeft className="h-5 w-5" />
             </Button>
-            <span className="font-medium">{t.errors.notFound}</span>
+            <span className="font-medium">{listing ? "Foto indisponível" : t.errors.notFound}</span>
           </div>
         </div>
         <div className="flex flex-col items-center justify-center p-8 text-center">
-          <p className="text-muted-foreground">{error || t.errors.notFound}</p>
+          <p className="text-muted-foreground">{error || (listing ? "Este anúncio aguarda uma foto válida do colecionável." : t.errors.notFound)}</p>
+          {listing && photo.url && <Button variant="outline" onClick={photo.retry} className="mt-4">Tentar carregar a foto novamente</Button>}
           <Button onClick={() => navigate("/mercado")} className="mt-4">
             {t.checkout?.backToMarket || "Voltar ao Mercado"}
           </Button>
@@ -220,11 +225,15 @@ export default function ListingDetails() {
       <div className="p-4 space-y-6">
         {/* Image */}
         <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
-          <img
-            src={listing.image_url}
-            alt={listing.title}
-            className="h-full w-full object-cover"
-          />
+          <Button variant="ghost" onClick={() => setPhotoOpen(true)} aria-label={`Ampliar foto de ${listing.title}`} className="h-full w-full p-0 hover:bg-transparent">
+            <img
+              src={photo.url}
+              alt={listing.title}
+              className="h-full w-full object-contain"
+              onError={photo.onError}
+              fetchPriority="high"
+            />
+          </Button>
           <div className="absolute top-3 right-3">
             <SourceBadge source={listing.source} />
           </div>
@@ -398,6 +407,14 @@ export default function ListingDetails() {
           </div>
         </div>
       </div>
+
+      <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
+        <DialogContent className="h-[100dvh] w-screen max-w-none rounded-none border-0 bg-background p-4 flex items-center justify-center">
+          <DialogTitle className="sr-only">{listing.title}</DialogTitle>
+          <DialogDescription className="sr-only">Foto do colecionável anunciado</DialogDescription>
+          <img src={photo.url} alt={`Foto ampliada de ${listing.title}`} className="h-full w-full object-contain" onError={photo.onError} />
+        </DialogContent>
+      </Dialog>
 
       {/* Fixed Bottom Buy Buttons */}
       {listing.status === "sold" ? (

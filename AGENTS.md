@@ -13,6 +13,7 @@
 - Send signed-out browser homepage visitors to the static presentation only after session restoration; preserve installed-app login, OAuth callbacks and listing deep links to avoid redirect loops or mounting collector flows prematurely.
 
 - Generate public brand/model catalog HTML and sitemap from anonymous-readable active listings at build time, preserving a public snapshot for offline builds; crawlers must receive content without React or access to private collections.
+- Validate listing photographs before publication and share verified photo loading across public cards, stores and details; suppress missing/broken/placeholder photos rather than substituting another item, and open the original photo for enlargement.
 - Keep catalog prices labelled as seller asking prices and never replace missing product photos with stock or placeholder imagery; listing details remain the source for current availability and checkout.
 
 - Share AppHeader and SocialIconButton across collector screens and keep tab transitions opacity-only; consistent controls and motion must not create transformed ancestors that displace sticky headers or camera overlays.

@@ -18,7 +18,7 @@ describe("public miniature catalog boundaries", () => {
   });
   it("does not treat temporary placeholder images as product photos", () => {
     expect(realPhoto("https://placehold.co/400x400?text=Ferrari")).toBeNull();
-    expect(catalogEntries([{ ...listing, image_url: "https://placehold.co/400x400" }])[0].photo).toBeNull();
+    expect(catalogEntries([{ ...listing, image_url: "https://placehold.co/400x400" }])).toEqual([]);
     expect(realPhoto(listing.image_url)).toBe(listing.image_url);
   });
   it("does not publish private storage objects as photos", () => {

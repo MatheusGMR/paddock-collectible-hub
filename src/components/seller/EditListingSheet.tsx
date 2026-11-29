@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Save, Trash2, ImagePlus } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { hasListingPhoto, requireListingPhoto } from "@/lib/listingPhoto";
 
 interface EditListingSheetProps {
   listing: {
@@ -75,16 +76,17 @@ export const EditListingSheet = ({ listing, open, onOpenChange, onSaved }: EditL
   };
 
   const handleSave = async () => {
-    if (!listing) return;
+    if (!listing || uploading) return;
     setSaving(true);
     try {
+      const photoUrl = await requireListingPhoto(imageUrl);
       const { error } = await supabase
         .from("listings")
         .update({
           title,
           price: parseFloat(price),
           description: description || null,
-          image_url: imageUrl,
+          image_url: photoUrl,
         })
         .eq("id", listing.id);
 
@@ -94,7 +96,7 @@ export const EditListingSheet = ({ listing, open, onOpenChange, onSaved }: EditL
       onSaved();
       onOpenChange(false);
     } catch (err) {
-      toast({ title: "Erro ao salvar", variant: "destructive" });
+      toast({ title: "Erro ao salvar", description: err instanceof Error ? err.message : undefined, variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -209,7 +211,7 @@ export const EditListingSheet = ({ listing, open, onOpenChange, onSaved }: EditL
 
           {/* Actions */}
           <div className="flex gap-3 pt-2">
-            <Button onClick={handleSave} disabled={saving || !title || !price} className="flex-1 gap-2">
+            <Button onClick={handleSave} disabled={saving || uploading || !title || !price || !hasListingPhoto({ image_url: imageUrl })} className="flex-1 gap-2">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               Salvar
             </Button>
