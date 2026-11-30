@@ -202,7 +202,9 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           type="button"
                           className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-primary inline-flex"
                           title="Compartilhar via WhatsApp"
@@ -218,7 +220,7 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
                           }}
                         >
                           <Share2 className="h-4 w-4" />
-                        </button>
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))

@@ -15,6 +15,9 @@ import {
   Camera,
   Trash2,
   Download,
+  Share2,
+  Copy,
+  Package,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -28,6 +31,8 @@ import { toast } from "sonner";
 import { formatPrice } from "@/data/marketplaceSources";
 import { requireListingPhoto } from "@/lib/listingPhoto";
 import { isHeicUpload, prepareSellerImportImage, sellerImportImageAccept } from "@/lib/sellerImportImage";
+import { buildListingShareText, getListingShareUrl, shareViaWhatsApp } from "@/lib/shareWhatsApp";
+import type { InventoryItem } from "@/hooks/useSellerData";
 
 interface BoundingBox {
   x: number;
@@ -57,7 +62,7 @@ interface ImportedItem {
   uploadedStorageUrl?: string;   // final URL after upload to storage
 }
 
-type Phase = "upload" | "processing" | "review" | "publishing";
+type Phase = "upload" | "processing" | "review" | "publishing" | "published";
 
 // Crop a region from an image using canvas
 const cropImageFromSource = (
@@ -99,7 +104,11 @@ const cropImageFromSource = (
   });
 };
 
-export const SellerImport = () => {
+export const SellerImport = ({ onPublished, onViewInventory, storeName }: {
+  onPublished?: () => void | Promise<void>;
+  onViewInventory?: () => void;
+  storeName?: string | null;
+}) => {
   const { user } = useAuth();
   const [phase, setPhase] = useState<Phase>("upload");
   const [items, setItems] = useState<ImportedItem[]>([]);
@@ -108,6 +117,8 @@ export const SellerImport = () => {
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
   const [publishProgress, setPublishProgress] = useState({ current: 0, total: 0 });
   const [sourceImage, setSourceImage] = useState<string | null>(null);
+  const [publishedItems, setPublishedItems] = useState<InventoryItem[]>([]);
+  const publishLock = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const itemImageInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -370,16 +381,18 @@ export const SellerImport = () => {
   };
 
   const publishItems = async () => {
-    if (!user || selectedItems.length === 0) return;
+    if (!user || selectedItems.length === 0 || publishLock.current) return;
     if (selectedItems.some(item => !item.customImageBase64 && !item.croppedImageUrl)) {
       toast.error("Adicione a foto real de cada colecionável selecionado antes de publicar.");
       return;
     }
+    publishLock.current = true;
     setPhase("publishing");
     setPublishing(true);
     setPublishProgress({ current: 0, total: selectedItems.length });
 
-    let successCount = 0;
+    const confirmed: InventoryItem[] = [];
+    const confirmedIds = new Set<string>();
 
     for (let idx = 0; idx < selectedItems.length; idx++) {
       const item = selectedItems[idx];
@@ -418,7 +431,7 @@ export const SellerImport = () => {
         }
 
         // 3. Create listing
-        const { error: listingError } = await supabase.from("listings").insert({
+        const { data: listingData, error: listingError } = await supabase.from("listings").insert({
           user_id: user.id,
           item_id: itemData.id,
           title: item.title,
@@ -436,38 +449,79 @@ export const SellerImport = () => {
           currency: item.currency,
           image_url: imageUrl,
           source: "paddock",
-          source_name: "Paddock",
+          source_name: storeName || "Paddock",
           source_country: "BR",
           status: "active",
-        });
+        }).select("id,title,price,currency,image_url,description,source,source_name,created_at,status").single();
 
-        if (listingError) {
+        if (listingError || !listingData) {
           console.error("Listing insert error:", listingError);
           continue;
         }
 
-        successCount++;
+        confirmed.push(listingData);
+        confirmedIds.add(item.id);
       } catch (err) {
         console.error("Publish error for item:", item.title, err);
       }
     }
 
     setPublishing(false);
+    publishLock.current = false;
 
-    if (successCount > 0) {
-      toast.success(`${successCount} anúncios publicados com sucesso!`);
-      setItems([]);
-      setSourceImage(null);
-      setPhase("upload");
+    if (confirmed.length > 0) {
+      setPublishedItems(previous => [...previous, ...confirmed]);
+      setItems(previous => previous.filter(item => !confirmedIds.has(item.id)));
+      setPhase("published");
+      toast.success(confirmed.length === 1 ? "Anúncio publicado e ativo no estoque!" : `${confirmed.length} anúncios publicados e ativos no estoque!`);
+      try { await onPublished?.(); }
+      catch { toast.error("Os anúncios foram publicados, mas o estoque não atualizou. Abra o estoque novamente."); }
     } else {
       toast.error("Nenhum anúncio pôde ser publicado.");
       setPhase("review");
     }
   };
 
+  const copyText = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); toast.success("Links copiados!"); }
+    catch { toast.error("Não foi possível copiar. Use o botão do WhatsApp de cada anúncio."); }
+  };
+
   const getItemImage = (item: ImportedItem): string | null => {
     return item.customImageBase64 || item.croppedImageUrl || null;
   };
+
+  if (phase === "published") {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold text-foreground">Estoque publicado</h2>
+            <p className="text-sm text-muted-foreground mt-1">{publishedItems.length} {publishedItems.length === 1 ? "anúncio ativo" : "anúncios ativos"}</p>
+          </div>
+          {onViewInventory && <Button variant="outline" onClick={onViewInventory} className="gap-2"><Package className="h-4 w-4" />Ver estoque</Button>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="gap-2" onClick={() => void copyText(publishedItems.map(item => `${item.title}\n${getListingShareUrl(item.id)}`).join("\n\n"))}><Copy className="h-4 w-4" />Copiar links separados</Button>
+          <Button variant="ghost" onClick={() => { setPublishedItems([]); setPhase(items.length ? "review" : "upload"); }}>{items.length ? `Revisar ${items.length} itens restantes` : "Importar mais itens"}</Button>
+        </div>
+        {publishedItems.map(item => (
+          <div key={item.id} className="grid grid-cols-[5rem_minmax(0,1fr)] sm:grid-cols-[5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border pb-4">
+            <img src={item.image_url} alt={item.title} className="h-16 w-20 rounded-md object-contain bg-muted" />
+            <div className="flex-1 min-w-0">
+              <p className="font-medium text-foreground break-words">{item.title}</p>
+              <p className="text-sm text-muted-foreground">{formatPrice(item.price, item.currency)}</p>
+              <Badge variant="secondary" className="mt-1">Ativo</Badge>
+            </div>
+            <div className="col-span-2 sm:col-span-1 flex justify-end gap-2">
+              <Button variant="outline" size="icon" title={`Copiar link de ${item.title}`} onClick={() => void copyText(getListingShareUrl(item.id))}><Copy className="h-4 w-4" /></Button>
+              <Button variant="outline" className="gap-2" onClick={() => void shareViaWhatsApp(buildListingShareText(item))}><Share2 className="h-4 w-4" />WhatsApp</Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   // ====== UPLOAD PHASE ======
   if (phase === "upload") {
@@ -775,6 +829,7 @@ export const SellerImport = () => {
 
                       {/* Expand/Collapse */}
                       <button
+                        aria-label={`Editar ${item.title}`}
                         onClick={() =>
                           setExpandedItem(expandedItem === item.id ? null : item.id)
                         }

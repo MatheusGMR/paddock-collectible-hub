@@ -199,7 +199,7 @@ const SellerPage = () => {
               />
               <Route
                 path="importar"
-                element={<SellerImport />}
+                element={<SellerImport onPublished={loadInventory} onViewInventory={() => navigate("/seller")} storeName={sellerDetails?.business_name} />}
               />
               <Route
                 path="pedidos"

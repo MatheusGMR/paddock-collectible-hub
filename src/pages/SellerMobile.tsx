@@ -32,6 +32,25 @@ const menuItems = [
   { id: "clientes" as const, title: "Clientes", desc: "Base de compradores", icon: Users },
 ];
 
+// Stable shell identity preserves the import result when inventory refreshes.
+const SellerShell = ({ title, subtitle, onBack, action, children }: {
+  title: string; subtitle?: string; onBack?: () => void; action?: React.ReactNode; children: React.ReactNode;
+}) => (
+  <div className="min-h-screen">
+    <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-lg border-b border-border pt-safe">
+      <div className="flex h-14 items-center gap-3 px-4">
+        {onBack && <Button variant="ghost" size="icon" onClick={onBack} aria-label="Voltar"><ArrowLeft className="h-5 w-5 text-foreground" /></Button>}
+        <div className="flex-1 min-w-0">
+          <h1 className="text-lg font-semibold text-foreground truncate">{title}</h1>
+          {subtitle && <p className="text-xs text-muted-foreground truncate">{subtitle}</p>}
+        </div>
+        {action}
+      </div>
+    </header>
+    <div className="px-4 py-4">{children}</div>
+  </div>
+);
+
 const SellerMobilePage = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -72,43 +91,6 @@ const SellerMobilePage = () => {
     };
     autoActivate();
   }, [loading, isSeller, user, activateSeller]);
-
-  // Shared page shell — same pattern as the rest of the app
-  const SellerShell = ({
-    title,
-    subtitle,
-    onBack,
-    action,
-    children,
-  }: {
-    title: string;
-    subtitle?: string;
-    onBack?: () => void;
-    action?: React.ReactNode;
-    children: React.ReactNode;
-  }) => (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-lg border-b border-border pt-safe">
-        <div className="flex h-14 items-center gap-3 px-4">
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="p-2 -ml-2 rounded-lg hover:bg-muted/50 transition-colors"
-              aria-label="Voltar"
-            >
-              <ArrowLeft className="h-5 w-5 text-foreground" />
-            </button>
-          )}
-          <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-semibold text-foreground truncate">{title}</h1>
-            {subtitle && <p className="text-xs text-muted-foreground truncate">{subtitle}</p>}
-          </div>
-          {action}
-        </div>
-      </header>
-      <div className="px-4 py-4">{children}</div>
-    </div>
-  );
 
   if (authLoading || loading) {
     return (
@@ -225,7 +207,7 @@ const SellerMobilePage = () => {
   if (tab === "importar") {
     return (
       <SellerShell title="Importar" onBack={() => { loadInventory(); setTab("estoque"); }}>
-        <SellerImport />
+        <SellerImport onPublished={loadInventory} onViewInventory={() => setTab("estoque")} storeName={sellerDetails?.business_name} />
       </SellerShell>
     );
   }

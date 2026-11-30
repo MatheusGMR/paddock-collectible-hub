@@ -1,5 +1,7 @@
 # Project decisions
 
+- Confirm imported listings from returned rows before refreshing desktop/mobile seller inventory; retain failed drafts and expose per-listing WhatsApp links so retries never republish successful rows.
+
 - Share lazy serialized HEIC/HEIF conversion through heicUpload across all photo file inputs, preserving full-resolution decoded sources and leaving other media unchanged; seller imports additionally bound JPEG vision inputs and verify image byte signatures server-side to avoid opaque provider failures.
 
 - Keep batch photo work in a yielding two-worker pool, serialize file reads and per-photo crops, pause camera inference underneath uploads, bound remote waits and offer explicit retries after visual fallback; this avoids Safari memory spikes and silent retry loops while preserving originals.
