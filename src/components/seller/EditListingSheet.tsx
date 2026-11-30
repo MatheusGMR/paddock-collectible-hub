@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, Save, Trash2, ImagePlus } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { hasListingPhoto, requireListingPhoto } from "@/lib/listingPhoto";
+import { convertHeicUpload, imageUploadAccept } from "@/lib/heicUpload";
 
 interface EditListingSheetProps {
   listing: {
@@ -54,11 +55,12 @@ export const EditListingSheet = ({ listing, open, onOpenChange, onSaved }: EditL
 
     setUploading(true);
     try {
-      const ext = file.name.split(".").pop();
+      const photo = await convertHeicUpload(file);
+      const ext = photo.name.split(".").pop();
       const path = `${user.id}/${Date.now()}.${ext}`;
       const { error: uploadError } = await supabase.storage
         .from("collection-images")
-        .upload(path, file, { upsert: true });
+        .upload(path, photo, { upsert: true });
 
       if (uploadError) throw uploadError;
 
@@ -160,7 +162,7 @@ export const EditListingSheet = ({ listing, open, onOpenChange, onSaved }: EditL
                 )}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={imageUploadAccept}
                   className="hidden"
                   onChange={handleImageUpload}
                   disabled={uploading}

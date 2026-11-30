@@ -1,5 +1,6 @@
 - [x] Abrir o detalhe do colecionável diretamente ao tocar no card da home.
 - [x] Corrigir formato das fotos na importação do lojista; nove testes aprovados e foto BMP real convertida, identificada e exibida na revisão autenticada, sem publicar anúncios.
+- [x] Aceitar HEIC/HEIF com conversão local compartilhada em importação, anúncios, scanner, garagem, substituições, avatar e novas fotos de envio; importação HEIC real verificada até a revisão sem publicar nem alterar registros existentes.
 - [x] Retirar a barra lateral do detalhe, preservando a rolagem vertical.
 - [x] Antecipar a abertura das telas principais sem carregar a câmera antecipadamente.
 - [x] Reutilizar dados recentes do perfil e do mercado entre telas, com atualização segura.

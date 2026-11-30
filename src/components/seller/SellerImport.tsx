@@ -27,7 +27,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { formatPrice } from "@/data/marketplaceSources";
 import { requireListingPhoto } from "@/lib/listingPhoto";
-import { prepareSellerImportImage } from "@/lib/sellerImportImage";
+import { isHeicUpload, prepareSellerImportImage, sellerImportImageAccept } from "@/lib/sellerImportImage";
 
 interface BoundingBox {
   x: number;
@@ -216,7 +216,7 @@ export const SellerImport = () => {
     if (!file) return;
 
     const ext = file.name.split(".").pop()?.toLowerCase();
-    const isImage = file.type.startsWith("image/");
+    const isImage = file.type.startsWith("image/") || isHeicUpload(file);
     const isCsv = ext === "csv" || file.type === "text/csv";
     const isText = ext === "txt" || ext === "tsv";
     const isPdf = ext === "pdf";
@@ -238,12 +238,16 @@ export const SellerImport = () => {
     }
 
     if (isImage) {
+      setPhase("processing");
+      setProcessing(true);
       try {
         const { content, original } = await prepareSellerImportImage(file);
         await processContent("image", content, original);
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Não foi possível abrir a foto.");
+        setPhase("upload");
       } finally {
+        setProcessing(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
       return;
@@ -273,12 +277,16 @@ export const SellerImport = () => {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setPhase("processing");
+    setProcessing(true);
     try {
       const { content, original } = await prepareSellerImportImage(file);
       await processContent("image", content, original);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Não foi possível abrir a foto.");
+      setPhase("upload");
     } finally {
+      setProcessing(false);
       if (imageInputRef.current) imageInputRef.current.value = "";
     }
   };
@@ -548,14 +556,14 @@ export const SellerImport = () => {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".csv,.tsv,.txt,.pdf,text/*"
+          accept=".csv,.tsv,.txt,.pdf,text/*,image/*,.heic,.heif"
           className="hidden"
           onChange={handleFileUpload}
         />
         <input
           ref={imageInputRef}
           type="file"
-          accept="image/*"
+          accept={sellerImportImageAccept}
           className="hidden"
           onChange={handleImageUpload}
         />
@@ -728,7 +736,7 @@ export const SellerImport = () => {
                             itemImageInputRefs.current[item.id] = el;
                           }}
                           type="file"
-                          accept="image/*"
+                          accept={sellerImportImageAccept}
                           className="hidden"
                           onChange={(e) => handleItemImageUpload(item.id, e)}
                         />

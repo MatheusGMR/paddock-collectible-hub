@@ -1,11 +1,17 @@
+import { readUploadDataUrl } from "./heicUpload";
+export { imageUploadAccept as sellerImportImageAccept, isHeicUpload } from "./heicUpload";
+
+// Keep full-size HEIC decodes and reads serialized to limit iPhone memory use.
+let preparationQueue: Promise<unknown> = Promise.resolve();
+export function prepareSellerImportImage(file: File): Promise<{ original: string; content: string }> {
+  const job = preparationQueue.then(() => prepareImage(file));
+  preparationQueue = job.catch(() => undefined);
+  return job;
+}
+
 /** Decode locally before sending pixels to vision; never relabel raw file bytes as JPEG. */
-export async function prepareSellerImportImage(file: File): Promise<{ original: string; content: string }> {
-  const original = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Não foi possível ler a foto."));
-    reader.onerror = () => reject(new Error("Não foi possível ler a foto."));
-    reader.readAsDataURL(file);
-  });
+async function prepareImage(file: File): Promise<{ original: string; content: string }> {
+  const original = await readUploadDataUrl(file);
   const content = await new Promise<string>((resolve, reject) => {
     const image = new Image();
     const timer = window.setTimeout(() => fail(), 20000);

@@ -15,6 +15,7 @@ import { addToCollection, checkDuplicateInCollection } from "@/lib/database";
 import { isBase64DataUri } from "@/lib/uploadImage";
 import { storeCollectionPhotos } from "@/lib/collectionPhoto";
 import { runBatchPool } from "@/lib/batchPool";
+import { imageUploadAccept, isHeicUpload, readUploadDataUrl } from "@/lib/heicUpload";
 import { hasPendingCollectionSaves, subscribeToCollectionSaves } from "@/lib/collectionSaveQueue";
 import { enrichResultsWithPhotos } from "@/lib/api/carPhotos";
 import { useNavigate } from "react-router-dom";
@@ -1837,7 +1838,7 @@ export const ScannerView = () => {
     stopCamera();
 
     const isVideo = file.type.startsWith("video/");
-    const isImage = file.type.startsWith("image/");
+    const isImage = file.type.startsWith("image/") || isHeicUpload(file);
 
     if (isVideo) {
       // Handle video file
@@ -1849,15 +1850,13 @@ export const ScannerView = () => {
       await analyzeVideo(file);
     } else if (isImage) {
       // Handle image file
-      const reader = new FileReader();
-      reader.onloadend = async () => {
-        const rawBase64 = reader.result as string;
+      setIsScanning(true);
+      try {
+        const rawBase64 = await readUploadDataUrl(file);
         setCapturedImage(rawBase64);
-        setIsScanning(true);
         
         trackEvent("scan_initiated", { source: "gallery_image" });
 
-        try {
           // Downscale for faster upload & AI processing
           const imageBase64 = await downscaleBase64(rawBase64);
           const { data, error } = await supabase.functions.invoke("analyze-collectible", {
@@ -1946,8 +1945,6 @@ export const ScannerView = () => {
         } finally {
           setIsScanning(false);
         }
-      };
-      reader.readAsDataURL(file);
     } else {
       toast({
         title: t.common.error,
@@ -2692,7 +2689,7 @@ export const ScannerView = () => {
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*,video/*"
+        accept={`${imageUploadAccept},video/*`}
         onChange={handleFileSelect}
         className="hidden"
       />

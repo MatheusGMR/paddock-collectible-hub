@@ -9,6 +9,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { addToCollection } from "@/lib/database";
 import { storeCollectionPhotos } from "@/lib/collectionPhoto";
 import { runBatchPool } from "@/lib/batchPool";
+import { imageUploadAccept, readUploadDataUrl } from "@/lib/heicUpload";
 import { useBackgroundCollectionSave } from "@/hooks/useBackgroundCollectionSave";
 import { LoadingFacts } from "@/components/scanner/LoadingFacts";
 import { useNavigate } from "react-router-dom";
@@ -119,14 +120,7 @@ export const PhotoUploadSheet = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [addedIndices, skippedIndices]);
 
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  };
+  const fileToBase64 = readUploadDataUrl;
 
   const consolidateResults = (processedQueue: QueuedMedia[]) => {
     const consolidated: ConsolidatedResult[] = [];
@@ -368,7 +362,13 @@ export const PhotoUploadSheet = ({
     if (!files || files.length === 0 || replaceTargetIndex === null) return;
 
     const file = files[0];
-    const base64 = await fileToBase64(file);
+    let base64: string;
+    try { base64 = await fileToBase64(file); }
+    catch (err) {
+      toast({ title: t.common.error, description: err instanceof Error ? err.message : "Não foi possível abrir a foto.", variant: "destructive" });
+      e.target.value = "";
+      return;
+    }
 
     // Replace the image and re-count
     const updatedQueue = [...mediaQueue];
@@ -410,7 +410,13 @@ export const PhotoUploadSheet = ({
     const files = e.target.files;
     if (!files || files.length === 0 || retryTargetIndex === null) return;
     const file = files[0];
-    const base64 = await fileToBase64(file);
+    let base64: string;
+    try { base64 = await fileToBase64(file); }
+    catch (err) {
+      toast({ title: t.common.error, description: err instanceof Error ? err.message : "Não foi possível abrir a foto.", variant: "destructive" });
+      e.target.value = "";
+      return;
+    }
     const updatedQueue = [...mediaQueue];
     const replacement: QueuedMedia = {
       ...updatedQueue[retryTargetIndex],
@@ -674,7 +680,7 @@ export const PhotoUploadSheet = ({
                   {t.profile.useCamera}
                 </Button>
               </div>
-              <input ref={fileInputRef} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple onChange={handleFileSelect} className="hidden" />
+              <input ref={fileInputRef} type="file" accept={`${imageUploadAccept},video/mp4,video/webm,video/quicktime`} multiple onChange={handleFileSelect} className="hidden" />
             </div>
           )}
 
@@ -698,7 +704,7 @@ export const PhotoUploadSheet = ({
                 onReplaceImage={handleReplaceInConfirm}
                 onUpdateCount={handleUpdateCount}
               />
-              <input ref={replaceInputRef} type="file" accept="image/*" onChange={handleReplaceFileSelect} className="hidden" />
+              <input ref={replaceInputRef} type="file" accept={imageUploadAccept} onChange={handleReplaceFileSelect} className="hidden" />
             </>
           )}
 
@@ -805,7 +811,7 @@ export const PhotoUploadSheet = ({
                     : "Pular e fechar"}
                 </Button>
               </div>
-              <input ref={retryInputRef} type="file" accept="image/*" onChange={handleRetryFileSelect} className="hidden" />
+              <input ref={retryInputRef} type="file" accept={imageUploadAccept} onChange={handleRetryFileSelect} className="hidden" />
             </div>
           )}
 

@@ -1,6 +1,6 @@
 # Project decisions
 
-- Decode seller-import photos locally into bounded JPEG vision inputs, retain originals for crops, and verify image byte signatures server-side; unsupported or corrupt uploads must produce actionable errors instead of opaque provider failures.
+- Share lazy serialized HEIC/HEIF conversion through heicUpload across all photo file inputs, preserving full-resolution decoded sources and leaving other media unchanged; seller imports additionally bound JPEG vision inputs and verify image byte signatures server-side to avoid opaque provider failures.
 
 - Keep batch photo work in a yielding two-worker pool, serialize file reads and per-photo crops, pause camera inference underneath uploads, bound remote waits and offer explicit retries after visual fallback; this avoids Safari memory spikes and silent retry loops while preserving originals.
 

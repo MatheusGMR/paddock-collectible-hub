@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { OrderTimeline, type ShippingStatus, SHIPPING_STEPS } from "./OrderTimeline";
+import { convertHeicUpload, imageUploadAccept } from "@/lib/heicUpload";
 
 interface SaleData {
   id: string;
@@ -121,11 +122,12 @@ export const OrderDetails = () => {
     if (!file || !sale || !user) return;
     setTakingPhoto(true);
     try {
-      const ext = file.name.split(".").pop() || "jpg";
+      const photo = await convertHeicUpload(file);
+      const ext = photo.name.split(".").pop() || "jpg";
       const path = `${user.id}/shipping-${sale.id}.${ext}`;
       const { error: uploadError } = await supabase.storage
         .from("collection-images")
-        .upload(path, file, { upsert: true });
+        .upload(path, photo, { upsert: true });
       if (uploadError) throw uploadError;
 
       const { data: urlData } = supabase.storage.from("collection-images").getPublicUrl(path);
@@ -309,7 +311,7 @@ export const OrderDetails = () => {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept={imageUploadAccept}
                   capture="environment"
                   onChange={handlePhotoCapture}
                   className="hidden"

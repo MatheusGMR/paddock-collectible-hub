@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useDebounce } from "@/hooks/useDebounce";
 import { AvatarCropSheet } from "./AvatarCropSheet";
 import { SettingsSection } from "./SettingsSection";
+import { imageUploadAccept, isHeicUpload, readUploadDataUrl } from "@/lib/heicUpload";
 
 export interface ProfileData {
   username: string;
@@ -246,7 +247,7 @@ export const EditProfileSheet = ({
     if (!file) return;
 
     // Validate file type
-    if (!file.type.startsWith("image/")) {
+    if (!file.type.startsWith("image/") && !isHeicUpload(file)) {
       toast({
         title: t.common.error,
         description: t.profile.invalidImageType,
@@ -266,13 +267,13 @@ export const EditProfileSheet = ({
     }
 
     // Read file as base64 and open crop sheet
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result as string;
-      setImageToCrop(result);
+    setIsUploading(true);
+    try {
+      setImageToCrop(await readUploadDataUrl(file));
       setShowCropSheet(true);
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      toast({ title: t.common.error, description: err instanceof Error ? err.message : "Não foi possível abrir a foto.", variant: "destructive" });
+    } finally { setIsUploading(false); }
     
     // Reset file input
     e.target.value = "";
@@ -385,7 +386,7 @@ export const EditProfileSheet = ({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept={imageUploadAccept}
                   onChange={handleFileChange}
                   className="hidden"
                 />
