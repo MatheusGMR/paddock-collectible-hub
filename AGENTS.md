@@ -1,5 +1,7 @@
 # Project decisions
 
+- Decode seller-import photos locally into bounded JPEG vision inputs, retain originals for crops, and verify image byte signatures server-side; unsupported or corrupt uploads must produce actionable errors instead of opaque provider failures.
+
 - Keep batch photo work in a yielding two-worker pool, serialize file reads and per-photo crops, pause camera inference underneath uploads, bound remote waits and offer explicit retries after visual fallback; this avoids Safari memory spikes and silent retry loops while preserving originals.
 
 - Restrict like-row reads to their authenticated owner and comment reads to authenticated viewers of the parent post; retain aggregate post counts so public pages never disclose individual interactions.

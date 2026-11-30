@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { invalidImageMessage, normalizeImportImage } from "./image-input.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,8 +14,8 @@ serve(async (req) => {
   try {
     const { type, content } = await req.json();
 
-    if (!content) {
-      return new Response(JSON.stringify({ error: "Content required" }), {
+    if (typeof content !== "string" || !content.trim()) {
+      return new Response(JSON.stringify({ error: "Envie uma foto ou arquivo com conteúdo." }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -23,7 +24,10 @@ serve(async (req) => {
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
 
-    const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) throw new Error("Serviço de importação indisponível.");
+    const sb = createClient(url, serviceKey);
 
     const auth = req.headers.get("authorization");
     let uid: string | null = null;
@@ -62,9 +66,12 @@ Máximo 50 itens por vez.`;
     let messages;
 
     if (isImage) {
-      let imageUrl = content;
-      if (!content.startsWith("data:")) {
-        imageUrl = `data:image/jpeg;base64,${content}`;
+      let imageUrl: string;
+      try { imageUrl = normalizeImportImage(content); }
+      catch {
+        return new Response(JSON.stringify({ error: invalidImageMessage }), {
+          status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
 
       messages = [
@@ -104,6 +111,11 @@ Máximo 50 itens por vez.`;
     if (!res.ok) {
       const errText = await res.text();
       console.error("[OpenAI] Error:", errText);
+      if (res.status === 400 && /invalid_image|unsupported image|image.*(decode|format)/i.test(errText)) {
+        return new Response(JSON.stringify({ error: invalidImageMessage }), {
+          status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       throw new Error(`OpenAI error: ${res.status}`);
     }
 

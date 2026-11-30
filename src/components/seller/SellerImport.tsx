@@ -27,6 +27,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { formatPrice } from "@/data/marketplaceSources";
 import { requireListingPhoto } from "@/lib/listingPhoto";
+import { prepareSellerImportImage } from "@/lib/sellerImportImage";
 
 interface BoundingBox {
   x: number;
@@ -120,15 +121,6 @@ export const SellerImport = () => {
     });
   };
 
-  const readFileAsBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  };
-
   const cropItemsFromSource = useCallback(
     async (sourceDataUrl: string, rawItems: ImportedItem[]) => {
       const cropped: ImportedItem[] = [];
@@ -160,7 +152,14 @@ export const SellerImport = () => {
           body: { type, content },
         });
 
-        if (error) throw error;
+        if (error) {
+          if (error.context instanceof Response) {
+            const details = await error.context.json().catch(() => null);
+            if (typeof details?.error === "string") throw new Error(details.error);
+          }
+          throw error;
+        }
+        if (data?.error) throw new Error(data.error);
 
         const rawItems = data?.items || [];
         if (rawItems.length === 0) {
@@ -203,7 +202,7 @@ export const SellerImport = () => {
         toast.success(`${mapped.length} itens identificados!`);
       } catch (err) {
         console.error("Import error:", err);
-        toast.error("Erro ao processar o arquivo. Tente novamente.");
+        toast.error(err instanceof Error ? err.message : "Erro ao processar o arquivo. Tente novamente.");
         setPhase("upload");
       } finally {
         setProcessing(false);
@@ -239,9 +238,14 @@ export const SellerImport = () => {
     }
 
     if (isImage) {
-      const base64 = await readFileAsBase64(file);
-      await processContent("image", base64, base64);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      try {
+        const { content, original } = await prepareSellerImportImage(file);
+        await processContent("image", content, original);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Não foi possível abrir a foto.");
+      } finally {
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
       return;
     }
 
@@ -269,15 +273,26 @@ export const SellerImport = () => {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const base64 = await readFileAsBase64(file);
-    await processContent("image", base64, base64);
-    if (imageInputRef.current) imageInputRef.current.value = "";
+    try {
+      const { content, original } = await prepareSellerImportImage(file);
+      await processContent("image", content, original);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Não foi possível abrir a foto.");
+    } finally {
+      if (imageInputRef.current) imageInputRef.current.value = "";
+    }
   };
 
   const handleItemImageUpload = async (itemId: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const base64 = await readFileAsBase64(file);
+    let base64: string;
+    try { base64 = (await prepareSellerImportImage(file)).content; }
+    catch (err) {
+      toast.error(err instanceof Error ? err.message : "Não foi possível abrir a foto.");
+      e.target.value = "";
+      return;
+    }
     setItems((prev) =>
       prev.map((i) =>
         i.id === itemId
