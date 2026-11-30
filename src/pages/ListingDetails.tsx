@@ -20,6 +20,8 @@ import { trackListingEvent } from "@/lib/api/listingEvents";
 import { shareViaWhatsApp, getListingShareUrl } from "@/lib/shareWhatsApp";
 import { useListingPhoto } from "@/hooks/useListingPhoto";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { ListingPhotoGallery } from "@/components/mercado/ListingPhotoGallery";
+import { getListingPhotoUrl } from "@/lib/listingPhoto";
 
 interface ListingData {
   id: string;
@@ -75,7 +77,9 @@ export default function ListingDetails() {
   const [sellerStats, setSellerStats] = useState<{ collection: number; followers: number; averageIndex: number | null } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [photoOpen, setPhotoOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState<number | null>(null);
+  const [extraPhotos, setExtraPhotos] = useState<string[]>([]);
+  const [brokenPhotos, setBrokenPhotos] = useState<string[]>([]);
   const photo = useListingPhoto(listing?.image_url);
 
   useEffect(() => {
@@ -108,6 +112,18 @@ export default function ListingDetails() {
             .eq("id", data.item_id)
             .single();
           if (itemData) setItem(itemData);
+          if (data.user_id) {
+            const { data: shots } = await supabase
+              .from("user_collection")
+              .select("image_url, original_image_url")
+              .eq("user_id", data.user_id)
+              .eq("item_id", data.item_id)
+              .limit(4);
+            const urls = (shots || []).flatMap((r) => [r.image_url, r.original_image_url])
+              .map(getListingPhotoUrl)
+              .filter((u): u is string => !!u);
+            setExtraPhotos(urls);
+          }
         }
 
         // Fetch seller profile and stats
@@ -139,6 +155,9 @@ export default function ListingDetails() {
   }, [id, t.errors.notFound]);
 
   const sourceData = listing ? getSourceByCode(listing.source) : null;
+
+  const photos = Array.from(new Set([photo.url, ...extraPhotos].filter(Boolean) as string[]))
+    .filter((u) => !brokenPhotos.includes(u));
 
   if (isLoading || (listing && photo.status === "loading")) {
     return (
@@ -224,24 +243,21 @@ export default function ListingDetails() {
 
       <div className="p-4 space-y-6">
         {/* Image */}
-        <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
-          <Button variant="ghost" onClick={() => setPhotoOpen(true)} aria-label={`Ampliar foto de ${listing.title}`} className="h-full w-full p-0 hover:bg-transparent">
-            <img
-              src={photo.url}
-              alt={listing.title}
-              className="h-full w-full object-contain"
-              onError={photo.onError}
-              fetchPriority="high"
-            />
-          </Button>
-          <div className="absolute top-3 right-3">
+        <div className="relative -mx-4">
+          <ListingPhotoGallery
+            photos={photos}
+            title={listing.title}
+            onOpen={(i) => setPhotoOpen(i)}
+            onPhotoError={(u) => (u === photo.url ? photo.onError() : setBrokenPhotos((b) => [...b, u]))}
+          />
+          <div className="pointer-events-none absolute top-3 right-6">
             <SourceBadge source={listing.source} />
           </div>
           {item?.rarity_tier && (
             <Badge
               variant="outline"
               className={cn(
-                "absolute top-3 left-3",
+                "pointer-events-none absolute top-3 left-6",
                 rarityColors[item.rarity_tier] || rarityColors.common
               )}
             >
@@ -317,6 +333,26 @@ export default function ListingDetails() {
             <p className="text-sm text-muted-foreground leading-relaxed">
               {item.historical_fact}
             </p>
+          </div>
+        )}
+
+        {!user && (
+          <div className="rounded-xl border border-primary/30 bg-card p-4">
+            <p className="text-xs font-medium uppercase tracking-wider text-primary">Paddock</p>
+            <h2 className="mt-1 text-base font-semibold text-foreground">Sua garagem também merece um Paddock.</h2>
+            <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+              Fotografe suas miniaturas, descubra o índice de raridade de cada uma e acompanhe o valor da sua coleção. O cadastro é gratuito.
+            </p>
+            <Button
+              variant="outline"
+              className="mt-3 w-full"
+              onClick={() => {
+                sessionStorage.setItem("paddock_return_url", location.pathname);
+                navigate("/auth");
+              }}
+            >
+              Criar minha garagem grátis
+            </Button>
           </div>
         )}
 
@@ -408,11 +444,13 @@ export default function ListingDetails() {
         </div>
       </div>
 
-      <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
+      <Dialog open={photoOpen !== null} onOpenChange={(o) => !o && setPhotoOpen(null)}>
         <DialogContent className="h-[100dvh] w-screen max-w-none rounded-none border-0 bg-background p-4 flex items-center justify-center">
           <DialogTitle className="sr-only">{listing.title}</DialogTitle>
           <DialogDescription className="sr-only">Foto do colecionável anunciado</DialogDescription>
-          <img src={photo.url} alt={`Foto ampliada de ${listing.title}`} className="h-full w-full object-contain" onError={photo.onError} />
+          {photoOpen !== null && (
+            <ListingPhotoGallery photos={photos} title={`Foto ampliada de ${listing.title}`} startIndex={photoOpen} fit="full" />
+          )}
         </DialogContent>
       </Dialog>
 

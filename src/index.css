@@ -477,3 +477,19 @@
     transform: none;
   }
 }
+
+@layer components {
+  .listing-photo-card {
+    transition: transform var(--motion-panel, 320ms) var(--motion-ease, ease), opacity var(--motion-panel, 320ms) var(--motion-ease, ease);
+  }
+  .listing-photo-card--rest {
+    transform: scale(0.92);
+    opacity: 0.45;
+  }
+  .listing-photo-dot {
+    transition: width var(--motion-panel, 320ms) var(--motion-ease, ease), background-color var(--motion-panel, 320ms) var(--motion-ease, ease);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .listing-photo-card, .listing-photo-dot { transition: none; }
+  }
+}
