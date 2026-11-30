@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+import { deliverySchema } from "../_shared/delivery.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
@@ -28,7 +30,10 @@ serve(async (req) => {
   }
 
   try {
-    const { listing_ids } = await req.json();
+    const { listing_ids, delivery, delivery_confirmed } = await req.json();
+    const parsedDelivery = deliverySchema.safeParse(delivery);
+    if (!parsedDelivery.success || delivery_confirmed !== true) return new Response(JSON.stringify({ error: "Confirme os dados completos de entrega antes do pagamento." }), { status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const deliveryMetadata = Object.fromEntries(Object.entries(parsedDelivery.data).map(([key, value]) => [`delivery_${key}`, value]));
 
     if (!listing_ids || !Array.isArray(listing_ids) || listing_ids.length === 0) {
       throw new Error("listing_ids array is required");
@@ -60,7 +65,7 @@ serve(async (req) => {
       .eq("status", "active");
 
     if (listingsError) throw listingsError;
-    if (!listings || listings.length === 0) throw new Error("No active listings found");
+    if (!listings || listings.length !== new Set(listing_ids).size) throw new Error("No active listings found");
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
       apiVersion: "2025-08-27.basil",
@@ -122,7 +127,8 @@ serve(async (req) => {
       success_url: `${origin}/payment-success?session_id={CHECKOUT_SESSION_ID}&cart=true`,
       cancel_url: `${origin}/payment-canceled?cart=true`,
       metadata: {
-        listing_ids: JSON.stringify(listing_ids),
+        ...deliveryMetadata,
+        listing_ids: JSON.stringify(listings.map(l => l.id)),
         user_id: user.id,
         is_cart: "true",
       },
@@ -144,34 +150,6 @@ serve(async (req) => {
     }
 
     const session = await stripe.checkout.sessions.create(sessionParams);
-
-    // Record sales for each listing with fee calculation
-    const salesRecords = listings
-      .filter((listing) => listing.user_id)
-      .map((listing) => {
-        const fees = calculateFees(listing.price);
-        return {
-          listing_id: listing.id,
-          seller_id: listing.user_id,
-          buyer_id: user.id,
-          sale_price: listing.price,
-          currency: listing.currency,
-          ...fees,
-          stripe_session_id: session.id,
-          status: "pending",
-        };
-      });
-
-    if (salesRecords.length > 0) {
-      await supabaseAdmin.from("sales").insert(salesRecords);
-    }
-
-    // Clear cart items
-    await supabaseClient
-      .from("cart_items")
-      .delete()
-      .eq("user_id", user.id)
-      .in("listing_id", listing_ids);
 
     return new Response(JSON.stringify({ url: session.url }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

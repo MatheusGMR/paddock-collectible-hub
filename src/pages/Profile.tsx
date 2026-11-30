@@ -11,7 +11,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useScreenTips } from "@/hooks/useScreenTips";
 import { getProfile, getCollectionWithIndex, getFollowCounts, getCollectionCount, updateProfile, deleteFromCollection } from "@/lib/database";
-import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Loader2, Package } from "lucide-react";
 
 const ProfilePage = () => {
   // Trigger guided tips for profile screen
@@ -131,6 +132,7 @@ const ProfilePage = () => {
         onSettings={() => setEditSheetOpen(true)}
       />
       
+      <div className="px-4 py-2"><Button variant="ghost" onClick={() => navigate("/purchases")} className="gap-2"><Package className="h-4 w-4" />Minhas compras</Button></div>
       <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab} />
 
       {activeTab === "posts" ? (

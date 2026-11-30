@@ -7,6 +7,7 @@ export interface Notification {
   type: "like" | "comment" | "follow" | "mention" | "push" | "listing_photo";
   post_id: string | null;
   listing_id?: string | null;
+  sale_id?: string | null;
   listing?: { image_url: string | null };
   message: string | null;
   is_read: boolean;

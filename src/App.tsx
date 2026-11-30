@@ -36,6 +36,7 @@ const AdminSenn = lazy(() => import("./pages/AdminSenn"));
 const Auth = lazy(() => import("./pages/Auth"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ListingDetails = lazy(() => import("./pages/ListingDetails"));
+const Purchases = lazy(() => import("./pages/Purchases"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const Install = lazy(() => import("./pages/Install"));
@@ -264,7 +265,7 @@ const SubscriptionFlow = ({ children }: { children: React.ReactNode }) => {
 
   // Bypass subscription flow for admin and auth routes
   // Account settings/deletion must remain accessible after a trial expires.
-  const bypassRoutes = ["/admin", "/auth", "/privacy", "/instalar", "/conheca", "/profile", "/payment-success", "/payment-canceled", "/subscription-success", "/seller", "/store", "/listing"];
+  const bypassRoutes = ["/admin", "/auth", "/privacy", "/instalar", "/conheca", "/profile", "/purchases", "/payment-success", "/payment-canceled", "/subscription-success", "/seller", "/store", "/listing"];
   if (bypassRoutes.some(r => location.pathname.startsWith(r))) {
     return <>{children}</>;
   }
@@ -454,6 +455,7 @@ const AppContent = () => {
             <Route path="/seller/*" element={<Seller />} />
             <Route path="/store/:sellerId" element={<SellerStorefront />} />
             
+            <Route path="/purchases" element={<Purchases />} />
             <Route path="/payment-success" element={<PaymentSuccess />} />
             <Route path="/payment-canceled" element={<PaymentCanceled />} />
             <Route path="/subscription-success" element={<PaymentSuccess />} />

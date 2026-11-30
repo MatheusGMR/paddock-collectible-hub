@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+import { deliverySchema } from "../_shared/delivery.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -68,12 +70,14 @@ serve(async (req) => {
     ]);
 
     const listing = listingRes.data;
-    const buyer = buyerRes.data;
+    const parsedBuyer = deliverySchema.safeParse(sale.buyer_delivery ?? { ...buyerRes.data, name: buyerRes.data?.username });
+    if (!parsedBuyer.success) return new Response(JSON.stringify({ error: "O comprador precisa confirmar os dados completos de entrega em Minhas compras antes de imprimir a etiqueta." }), { status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const buyer = parsedBuyer.data;
     const seller = sellerRes.data;
 
     if (!listing) throw new Error("Listing not found");
 
-    const buyerName = buyer?.username || "Comprador";
+    const buyerName = buyer.name;
     const buyerAddress = [buyer?.address_street, buyer?.address_number].filter(Boolean).join(", ") || "";
     const buyerComplement = buyer?.address_complement || "";
     const buyerNeighborhood = buyer?.address_neighborhood || "";
@@ -301,7 +305,7 @@ serve(async (req) => {
         ${buyerComplement ? `<br>${escapeHtml(buyerComplement)}` : ""}
       </div>
       ${buyerZip ? `<div class="label-cep">${buyerZip}</div>` : ""}
-      <div class="label-address">${[buyerCity, buyerState].filter(Boolean).join(" - ")}</div>
+      <div class="label-address">${escapeHtml([buyerCity, buyerState].filter(Boolean).join(" - "))}</div>
     </div>
     
     <div class="label-section">
@@ -312,7 +316,7 @@ serve(async (req) => {
         ${sellerComplement ? `<br>${escapeHtml(sellerComplement)}` : ""}
       </div>
       ${sellerZip ? `<div class="label-cep">${sellerZip}</div>` : ""}
-      <div class="label-address">${[sellerCity, sellerState].filter(Boolean).join(" - ")}</div>
+      <div class="label-address">${escapeHtml([sellerCity, sellerState].filter(Boolean).join(" - "))}</div>
     </div>
   </div>
 </div>
@@ -335,7 +339,7 @@ serve(async (req) => {
       <div class="decl-party">
         <div class="decl-party-title">DESTINATÁRIO</div>
         <b>NOME:</b> ${escapeHtml(buyerName)}<br>
-        <b>ENDEREÇO:</b> ${escapeHtml(buyerAddress || "—")}<br>
+        <b>ENDEREÇO:</b> ${escapeHtml([buyerAddress, buyerNeighborhood, buyerComplement].filter(Boolean).join(", "))}<br>
         <b>CIDADE:</b> ${escapeHtml(buyerCity || "—")} <b>UF:</b> ${escapeHtml(buyerState || "—")}<br>
         <b>CEP:</b> ${buyerZip || "—"} <b>CPF/CNPJ:</b> ${escapeHtml(buyerDoc || "—")}
       </div>

@@ -42,3 +42,6 @@
 - [x] Reduzir travamentos do envio de dez fotos: fila limitada, câmera sem detecção ao fundo e tentativas explícitas; dez fotos grandes analisadas no serviço real, cancelamento verificado sem reiniciar o lote e originais preservados.
 - [x] Tornar Adicionar e Descartar imediatos nas revisões, com salvamento silencioso e recuperação explícita de falhas; 17 testes aprovados e três fotos reais revisadas, duas adicionadas e uma descartada sem aguardar o envio, com leitura e fotos confirmadas no perfil após navegar.
 - [x] Garantir foto real nos cards, lojas e detalhes de anúncios, com abertura ampliada e bloqueio de publicação sem foto válida; 12 testes aprovados, foto real verificada no celular e publicação temporária com foto confirmada e removida após o teste.
+
+- [x] Exigir confirmação de dados completos de entrega antes do checkout e preservar endereço do pedido nas etiquetas; compra individual, carrinho e etiqueta incompletos rejeitados no serviço real, confirmação de endereço legado disponível ao comprador.
+- [x] Mostrar parabéns pela compra, garagem e acompanhamento com confirmação de recebimento e notificações; pagamento Stripe já concluído confirmado e lido no app em celular/computador sem nova cobrança ou duplicação, 31 testes aprovados; evolução de envio e recebimento verificados em testes isolados, sem alterar o envio de pedidos reais.

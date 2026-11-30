@@ -778,6 +778,7 @@ export type Database = {
           listing_id: string | null
           message: string | null
           post_id: string | null
+          sale_id: string | null
           type: string
           user_id: string
         }
@@ -789,6 +790,7 @@ export type Database = {
           listing_id?: string | null
           message?: string | null
           post_id?: string | null
+          sale_id?: string | null
           type: string
           user_id: string
         }
@@ -800,6 +802,7 @@ export type Database = {
           listing_id?: string | null
           message?: string | null
           post_id?: string | null
+          sale_id?: string | null
           type?: string
           user_id?: string
         }
@@ -816,6 +819,13 @@ export type Database = {
             columns: ["post_id"]
             isOneToOne: false
             referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
             referencedColumns: ["id"]
           },
         ]
@@ -1237,9 +1247,12 @@ export type Database = {
       }
       sales: {
         Row: {
+          buyer_delivery: Json | null
           buyer_id: string
+          buyer_received_at: string | null
           created_at: string
           currency: string
+          garage_item_id: string | null
           id: string
           listing_id: string
           paid_out_at: string | null
@@ -1256,9 +1269,12 @@ export type Database = {
           tracking_code: string | null
         }
         Insert: {
+          buyer_delivery?: Json | null
           buyer_id: string
+          buyer_received_at?: string | null
           created_at?: string
           currency?: string
+          garage_item_id?: string | null
           id?: string
           listing_id: string
           paid_out_at?: string | null
@@ -1275,9 +1291,12 @@ export type Database = {
           tracking_code?: string | null
         }
         Update: {
+          buyer_delivery?: Json | null
           buyer_id?: string
+          buyer_received_at?: string | null
           created_at?: string
           currency?: string
+          garage_item_id?: string | null
           id?: string
           listing_id?: string
           paid_out_at?: string | null
@@ -1294,6 +1313,13 @@ export type Database = {
           tracking_code?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "sales_garage_item_id_fkey"
+            columns: ["garage_item_id"]
+            isOneToOne: false
+            referencedRelation: "user_collection"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sales_listing_id_fkey"
             columns: ["listing_id"]
@@ -1958,8 +1984,25 @@ export type Database = {
       }
       blocked_user_ids: { Args: never; Returns: string[] }
       check_email_exists: { Args: { p_email: string }; Returns: Json }
+      complete_purchase_delivery: {
+        Args: { p_buyer: string; p_delivery: Json; p_sale: string }
+        Returns: undefined
+      }
+      confirm_purchase_received: {
+        Args: { p_sale: string }
+        Returns: undefined
+      }
       current_user_conversation_ids: { Args: never; Returns: string[] }
       delete_account_data: { Args: { p_user_id: string }; Returns: undefined }
+      finalize_marketplace_purchase: {
+        Args: {
+          p_buyer: string
+          p_delivery: Json
+          p_records: Json
+          p_session: string
+        }
+        Returns: Json
+      }
       find_or_create_conversation: {
         Args: { other_user_id: string }
         Returns: string

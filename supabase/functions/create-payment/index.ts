@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+import { deliverySchema } from "../_shared/delivery.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
@@ -28,7 +30,10 @@ serve(async (req) => {
   }
 
   try {
-    const { listing_id } = await req.json();
+    const { listing_id, delivery, delivery_confirmed } = await req.json();
+    const parsedDelivery = deliverySchema.safeParse(delivery);
+    if (!parsedDelivery.success || delivery_confirmed !== true) return new Response(JSON.stringify({ error: "Confirme os dados completos de entrega antes do pagamento." }), { status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const deliveryMetadata = Object.fromEntries(Object.entries(parsedDelivery.data).map(([key, value]) => [`delivery_${key}`, value]));
 
     if (!listing_id) {
       throw new Error("listing_id is required");
@@ -67,6 +72,9 @@ serve(async (req) => {
       userEmail = data.user?.email;
       userId = data.user?.id;
     }
+
+    if (!userId || !userEmail) throw new Error("Faça login para comprar.");
+    if (listing.status !== "active") throw new Error("Anúncio indisponível para compra.");
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
       apiVersion: "2025-08-27.basil",
@@ -120,6 +128,7 @@ serve(async (req) => {
       success_url: `${origin}/payment-success?session_id={CHECKOUT_SESSION_ID}&listing_id=${listing_id}`,
       cancel_url: `${origin}/payment-canceled?listing_id=${listing_id}`,
       metadata: {
+        ...deliveryMetadata,
         listing_id: listing_id,
         listing_title: listing.title,
         user_id: userId || "",

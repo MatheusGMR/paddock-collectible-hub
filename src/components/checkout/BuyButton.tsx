@@ -7,6 +7,9 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { formatPrice } from "@/data/marketplaceSources";
 import { trackListingEvent } from "@/lib/api/listingEvents";
 
+import { DeliveryConfirmation } from "./DeliveryConfirmation";
+import type { DeliveryData } from "@/lib/delivery";
+
 interface BuyButtonProps {
   listingId: string;
   price: number;
@@ -25,10 +28,11 @@ export const BuyButton = ({
   compact = false,
 }: BuyButtonProps) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
   const { toast } = useToast();
   const { t } = useLanguage();
 
-  const handleCheckout = async () => {
+  const handleCheckout = async (delivery: DeliveryData) => {
     setIsLoading(true);
     trackListingEvent(listingId, "buy_click");
 
@@ -36,7 +40,7 @@ export const BuyButton = ({
       const { data, error } = await supabase.functions.invoke<{ url: string }>(
         "create-payment",
         {
-          body: { listing_id: listingId },
+          body: { listing_id: listingId, delivery, delivery_confirmed: true },
         }
       );
 
@@ -64,8 +68,10 @@ export const BuyButton = ({
 
   if (compact) {
     return (
+      <>
+      <DeliveryConfirmation open={deliveryOpen} onOpenChange={setDeliveryOpen} onConfirm={handleCheckout} busy={isLoading} />
       <Button
-        onClick={(e) => { e.stopPropagation(); handleCheckout(); }}
+        onClick={(e) => { e.stopPropagation(); setDeliveryOpen(true); }}
         disabled={disabled || isLoading}
         size="sm"
         className="flex-1 text-xs h-8 gap-1"
@@ -79,13 +85,15 @@ export const BuyButton = ({
           </>
         )}
       </Button>
+      </>
     );
   }
 
   return (
     <div className={className}>
+      <DeliveryConfirmation open={deliveryOpen} onOpenChange={setDeliveryOpen} onConfirm={handleCheckout} busy={isLoading} />
       <Button
-        onClick={handleCheckout}
+        onClick={() => setDeliveryOpen(true)}
         disabled={disabled || isLoading}
         size="lg"
         className="w-full gap-2 text-lg font-semibold"

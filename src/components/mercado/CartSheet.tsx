@@ -14,11 +14,16 @@ import { formatPrice } from "@/data/marketplaceSources";
 import { useState } from "react";
 import { SocialIconButton } from "@/components/ui/social-icon-button";
 
+import { DeliveryConfirmation } from "@/components/checkout/DeliveryConfirmation";
+
 export const CartSheet = () => {
   const { items, count, total, currency, isLoading, isCheckingOut, removeItem, clearCart, checkout } = useCart();
   const [open, setOpen] = useState(false);
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
 
   return (
+    <>
+    <DeliveryConfirmation open={deliveryOpen} onOpenChange={setDeliveryOpen} onConfirm={checkout} busy={isCheckingOut} />
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button
@@ -109,7 +114,7 @@ export const CartSheet = () => {
               </p>
 
               <Button
-                onClick={checkout}
+                onClick={() => setDeliveryOpen(true)}
                 disabled={isCheckingOut}
                 size="lg"
                 className="w-full gap-2"
@@ -139,5 +144,6 @@ export const CartSheet = () => {
         )}
       </SheetContent>
     </Sheet>
+    </>
   );
 };

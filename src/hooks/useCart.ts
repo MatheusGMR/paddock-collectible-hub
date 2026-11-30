@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 
+import type { DeliveryData } from "@/lib/delivery";
+
 export interface CartItem {
   id: string;
   listing_id: string;
@@ -113,18 +115,18 @@ export function useCart() {
     return items.some(i => i.listing_id === listingId);
   }, [items]);
 
-  const checkout = useCallback(async () => {
+  const checkout = useCallback(async (delivery: DeliveryData) => {
     if (items.length === 0) return;
     setIsCheckingOut(true);
     try {
       const listingIds = items.map(i => i.listing_id);
       const { data, error } = await supabase.functions.invoke<{ url: string }>(
         "create-cart-payment",
-        { body: { listing_ids: listingIds } }
+        { body: { listing_ids: listingIds, delivery, delivery_confirmed: true } }
       );
       if (error) throw new Error(error.message);
       if (data?.url) {
-        window.open(data.url, "_blank", "noopener,noreferrer");
+        window.location.href = data.url;
       }
     } catch (err) {
       console.error("Checkout error:", err);

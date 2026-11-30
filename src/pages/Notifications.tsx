@@ -92,6 +92,7 @@ const Notifications = () => {
   };
 
   const handleNotificationClick = (notification: Notification) => {
+    if (notification.sale_id) { navigate(`/purchases?sale=${notification.sale_id}`); return; }
     if (notification.type === "listing_photo" && notification.listing_id) {
       navigate(`/?listing=${notification.listing_id}`);
       return;

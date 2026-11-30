@@ -1,131 +1,45 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
-
-const PLATFORM_FEE_FIXED = 1.99;
-const PLATFORM_FEE_PERCENT = 4.99;
-
-function calculateFees(salePrice: number) {
-  const percentFee = salePrice * (PLATFORM_FEE_PERCENT / 100);
-  const totalFee = PLATFORM_FEE_FIXED + percentFee;
-  const sellerNet = salePrice - totalFee;
-  return {
-    platform_fee_fixed: PLATFORM_FEE_FIXED,
-    platform_fee_percent: PLATFORM_FEE_PERCENT,
-    platform_fee_total: Math.round(totalFee * 100) / 100,
-    seller_net: Math.round(sellerNet * 100) / 100,
-  };
-}
-
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
+import { deliverySchema, deliveryFields } from "../_shared/delivery.ts";
+const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version" };
+serve(async req => {
+  if (req.method === "OPTIONS") return new Response(null, {headers: corsHeaders});
+  const respond = (body: unknown, status = 200) => new Response(JSON.stringify(body), {status,headers:{...corsHeaders,"Content-Type":"application/json"}});
   try {
-    const { session_id } = await req.json();
-    if (!session_id) throw new Error("session_id is required");
-
-    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
-      apiVersion: "2025-08-27.basil",
-    });
-
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
-
-    // Retrieve stripe session
+    const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+    const token = req.headers.get("Authorization")?.replace("Bearer ", "");
+    if (!token) return respond({error:"Faça login para confirmar a compra."},401);
+    const {data: auth, error: authError} = await db.auth.getUser(token);
+    if (authError || !auth.user) return respond({error:"Sessão inválida."},401);
+    const {session_id} = await req.json();
+    if (typeof session_id !== "string" || !session_id.startsWith("cs_")) return respond({error:"Pedido inválido."},400);
+    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {apiVersion:"2025-08-27.basil"});
     const session = await stripe.checkout.sessions.retrieve(session_id);
-
-    if (session.payment_status !== "paid") {
-      return new Response(
-        JSON.stringify({ confirmed: false, reason: "payment_not_paid" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const metadata = session.metadata || {};
-    const listingId = metadata.listing_id;
-    const userId = metadata.user_id;
-    const sellerId = metadata.seller_id;
-
-    // Check if sale already exists for this session (idempotency)
-    const { data: existingSales } = await supabaseAdmin
-      .from("sales")
-      .select("id")
-      .eq("stripe_session_id", session_id);
-
-    if (existingSales && existingSales.length > 0) {
-      return new Response(
-        JSON.stringify({ confirmed: true, sales_confirmed: existingSales.length, already_processed: true }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    if (!listingId || !userId || !sellerId) {
-      return new Response(
-        JSON.stringify({ confirmed: false, reason: "missing_metadata" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Get listing to calculate fees
-    const { data: listing } = await supabaseAdmin
-      .from("listings")
-      .select("price, currency")
-      .eq("id", listingId)
-      .single();
-
-    if (!listing) {
-      return new Response(
-        JSON.stringify({ confirmed: false, reason: "listing_not_found" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const fees = calculateFees(listing.price);
-
-    // Create the sale record as completed (payment already confirmed)
-    await supabaseAdmin.from("sales").insert({
-      listing_id: listingId,
-      seller_id: sellerId,
-      buyer_id: userId,
-      sale_price: listing.price,
-      currency: listing.currency || "BRL",
-      ...fees,
-      stripe_session_id: session_id,
-      status: "completed",
-      shipping_status: "confirmed",
+    if (session.metadata?.user_id !== auth.user.id) return respond({error:"Compra de outro usuário."},403);
+    if (session.mode !== "payment") return respond({confirmed:false,reason:"not_marketplace_payment"});
+    if (session.payment_status !== "paid") return respond({confirmed:false,reason:"payment_not_paid"});
+    const metadata = session.metadata ?? {};
+    const listingIds: string[] = metadata.listing_ids ? JSON.parse(metadata.listing_ids) : metadata.listing_id ? [metadata.listing_id] : [];
+    if (!listingIds.length) throw new Error("Não foi possível identificar os itens da compra.");
+    const {data: listings,error} = await db.from("listings").select("id,price").in("id",listingIds);
+    if (error || listings?.length !== new Set(listingIds).size) throw new Error("Itens da compra não encontrados.");
+    // Stripe line amounts, not a price edited after checkout, are the source of truth.
+    const lines = await stripe.checkout.sessions.listLineItems(session_id,{limit:100});
+    if (lines.has_more || lines.data.length !== listingIds.length) throw new Error("Não foi possível conferir os valores do pedido.");
+    const records = listingIds.map((id,index) => {
+      const line = lines.data[index];
+      const salePrice = (line?.amount_total ?? 0) / 100;
+      if (!line || salePrice <= 0 || line.currency !== "brl") throw new Error("Valor do pedido inválido.");
+      const totalFee = Math.round((1.99 + salePrice * 0.0499) * 100) / 100;
+      return {listing_id:id,sale_price:salePrice,platform_fee_total:totalFee,seller_net:Math.round((salePrice-totalFee)*100)/100};
     });
-
-    // Mark listing as sold
-    await supabaseAdmin
-      .from("listings")
-      .update({ status: "sold" })
-      .eq("id", listingId);
-
-    console.log(`Payment confirmed for session ${session_id}: sale created, listing ${listingId} marked sold`);
-
-    return new Response(
-      JSON.stringify({
-        confirmed: true,
-        sales_confirmed: 1,
-        listings_sold: 1,
-      }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    const parsed = deliverySchema.safeParse(Object.fromEntries(deliveryFields.map(([key]) => [key,metadata[`delivery_${key}`] ?? ""])));
+    const {data: result,error: saveError} = await db.rpc("finalize_marketplace_purchase", {p_session:session_id,p_buyer:auth.user.id,p_records:records,p_delivery:parsed.success ? parsed.data : null});
+    if (saveError) throw saveError;
+    return respond(result);
   } catch (error) {
-    console.error("confirm-payment error:", error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
-    );
+    console.error("confirm-payment failed", error instanceof Error ? error.name : "Error");
+    return respond({error:error instanceof Error ? error.message : "Não foi possível confirmar a compra."},500);
   }
 });

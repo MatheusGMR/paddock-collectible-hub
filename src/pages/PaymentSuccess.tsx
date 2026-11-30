@@ -1,299 +1,43 @@
-import { useEffect, useState, useCallback } from "react";
-import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
-import { CheckCircle2, PartyPopper, ArrowRight, Sparkles, Package, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, Loader2, ArrowRight, PartyPopper, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useSubscription } from "@/contexts/SubscriptionContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/hooks/use-toast";
-import { PurchasedItemCard } from "@/components/mercado/PurchasedItemCard";
-import { CreatePostDialog } from "@/components/posts/CreatePostDialog";
-import { addToCollection } from "@/lib/database";
+import { useSubscription } from "@/contexts/SubscriptionContext";
 import { supabase } from "@/integrations/supabase/client";
-import confetti from "canvas-confetti";
-
-interface PurchasedListing {
-  id: string;
-  title: string;
-  image_url: string;
-  price: number;
-  currency: string;
-  source_name: string;
-  item_id: string | null;
-  items?: any | null;
-}
-
-export default function PaymentSuccess() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [searchParams] = useSearchParams();
-  const { t } = useLanguage();
-  const { checkSubscription } = useSubscription();
-  const { user } = useAuth();
-  const { toast } = useToast();
-  const [showContent, setShowContent] = useState(false);
-  const [purchasedItems, setPurchasedItems] = useState<PurchasedListing[]>([]);
-  const [loadingItems, setLoadingItems] = useState(false);
-  const [revealedCards, setRevealedCards] = useState(false);
-  const [postDialogOpen, setPostDialogOpen] = useState(false);
-  const [postImageUrl, setPostImageUrl] = useState("");
-  const [postItemTitle, setPostItemTitle] = useState("");
-  const [postCollectionItemId, setPostCollectionItemId] = useState<string | undefined>();
-
-  const isSubscription = location.pathname === "/subscription-success" || searchParams.has("session_id") && !searchParams.has("cart");
-  const isCart = searchParams.get("cart") === "true";
-  const sessionId = searchParams.get("session_id");
-
-  // Fetch purchased items for cart purchases
-  const fetchPurchasedItems = useCallback(async () => {
-    if (!sessionId || !isCart || !user) return;
-    setLoadingItems(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("get-purchase-items", {
-        body: { session_id: sessionId },
-      });
-      if (error) throw new Error(error.message);
-      if (data?.items) {
-        setPurchasedItems(data.items);
-      }
-    } catch (err) {
-      console.error("Error fetching purchased items:", err);
-    } finally {
-      setLoadingItems(false);
-    }
-  }, [sessionId, isCart, user]);
-
-  useEffect(() => {
-    if (isSubscription) {
-      checkSubscription();
-    }
-
-    // Confetti
-    const duration = 2000;
-    const end = Date.now() + duration;
-    const colors = ["hsl(142, 76%, 36%)", "hsl(142, 71%, 45%)", "hsl(142, 69%, 58%)"];
-
-    (function frame() {
-      confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 }, colors });
-      confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 }, colors });
-      if (Date.now() < end) requestAnimationFrame(frame);
-    })();
-
-    setTimeout(() => setShowContent(true), 300);
-
-    // Confirm payment & mark listings as sold
-    if (sessionId) {
-      supabase.functions.invoke("confirm-payment", {
-        body: { session_id: sessionId },
-      }).then(({ data }) => {
-        console.log("Payment confirmed:", data);
-      }).catch((err) => {
-        console.error("Error confirming payment:", err);
-      });
-    }
-
-    if (isCart) {
-      fetchPurchasedItems();
-    }
-
-    if (isSubscription) {
-      const timer = setTimeout(() => navigate("/", { replace: true }), 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [isSubscription, isCart, checkSubscription, navigate, fetchPurchasedItems]);
-
-  // Reveal cards after items load
-  useEffect(() => {
-    if (purchasedItems.length > 0 && !revealedCards) {
-      const timer = setTimeout(() => setRevealedCards(true), 600);
-      return () => clearTimeout(timer);
-    }
-  }, [purchasedItems, revealedCards]);
-
-  const handleAddToCollection = async (item: PurchasedListing) => {
-    if (!user) return;
-    try {
-      if (item.items) {
-        await addToCollection(user.id, {
-          real_car_brand: item.items.real_car_brand,
-          real_car_model: item.items.real_car_model,
-          real_car_year: item.items.real_car_year,
-          historical_fact: item.items.historical_fact,
-          collectible_manufacturer: item.items.collectible_manufacturer,
-          collectible_scale: item.items.collectible_scale,
-          collectible_year: item.items.collectible_year,
-          collectible_origin: item.items.collectible_origin,
-          collectible_series: item.items.collectible_series,
-          collectible_condition: item.items.collectible_condition,
-          collectible_notes: item.items.collectible_notes,
-          collectible_color: item.items.collectible_color,
-          price_index: item.items.price_index,
-          rarity_tier: item.items.rarity_tier,
-          index_breakdown: item.items.index_breakdown,
-          music_suggestion: item.items.music_suggestion,
-          music_selection_reason: item.items.music_selection_reason,
-          real_car_photos: item.items.real_car_photos,
-          estimated_value_min: item.items.estimated_value_min,
-          estimated_value_max: item.items.estimated_value_max,
-        }, item.image_url);
-      } else {
-        // No item data linked, create minimal entry
-        await addToCollection(user.id, {
-          real_car_brand: item.title,
-          real_car_model: "",
-          real_car_year: null,
-          historical_fact: null,
-          collectible_manufacturer: null,
-          collectible_scale: null,
-          collectible_year: null,
-          collectible_origin: null,
-          collectible_series: null,
-          collectible_condition: null,
-          collectible_notes: null,
-          collectible_color: null,
-          price_index: null,
-          rarity_tier: null,
-          index_breakdown: null,
-          music_suggestion: null,
-          music_selection_reason: null,
-          real_car_photos: null,
-        }, item.image_url);
-      }
-      toast({ title: t.scanner?.addedToCollection || "Adicionado à coleção! ✓" });
-    } catch (err) {
-      console.error("Add to collection error:", err);
-      toast({ variant: "destructive", title: "Erro ao adicionar à coleção" });
-    }
+import { PurchaseOrderCard } from "@/components/mercado/PurchaseOrderCard";
+import type { PurchaseOrder } from "@/lib/purchaseOrders";
+export default function PaymentSuccess(){
+ const location=useLocation(); const navigate=useNavigate(); const [params]=useSearchParams(); const {user}=useAuth(); const {checkSubscription}=useSubscription(); const queryClient=useQueryClient();
+ const {t}=useLanguage();
+ const subscription=location.pathname==="/subscription-success";
+ const isSubscription=subscription; const showContent=true; const handleContinue=()=>navigate("/",{replace:true});
+ const session=params.get("session_id");
+ const [orders,setOrders]=useState<PurchaseOrder[]>([]); const [loading,setLoading]=useState(!subscription); const [error,setError]=useState(""); const [attempt,setAttempt]=useState(0);
+ useEffect(()=>{if(!subscription) return; void checkSubscription(); const timer=setTimeout(()=>navigate("/",{replace:true}),5000); return()=>clearTimeout(timer);},[subscription,checkSubscription,navigate]);
+ useEffect(()=>{
+  if(subscription || !user) return;
+  let active=true;
+  const confirm=async()=>{
+   setLoading(true);setError("");
+   try {
+    if(!session) throw new Error("Não foi possível identificar a compra. Consulte Minhas compras.");
+    const {data,error}=await supabase.functions.invoke("confirm-payment",{body:{session_id:session}});
+    if(error || !data?.confirmed) throw new Error("Ainda não foi possível confirmar o pagamento. Tente novamente.");
+    const {data:result,error:readError}=await supabase.functions.invoke("get-purchase-items",{body:{session_id:session}});
+    if(readError || !result?.orders?.length) throw new Error("Pagamento confirmado. Não foi possível carregar os carrinhos agora.");
+    if(active) setOrders(result.orders);
+    void queryClient.invalidateQueries({queryKey:["own-profile",user.id]}); void queryClient.invalidateQueries({queryKey:["purchases",user.id]});
+   }catch(err){if(active)setError(err instanceof Error ? err.message : "Não foi possível confirmar a compra.");}
+   finally{if(active)setLoading(false);}
   };
-
-  const handleAddAndPublish = async (item: PurchasedListing) => {
-    if (!user) return;
-    try {
-      let collectionItemId: string | undefined;
-      if (item.items) {
-        const result = await addToCollection(user.id, {
-          real_car_brand: item.items.real_car_brand,
-          real_car_model: item.items.real_car_model,
-          real_car_year: item.items.real_car_year,
-          historical_fact: item.items.historical_fact,
-          collectible_manufacturer: item.items.collectible_manufacturer,
-          collectible_scale: item.items.collectible_scale,
-          collectible_year: item.items.collectible_year,
-          collectible_origin: item.items.collectible_origin,
-          collectible_series: item.items.collectible_series,
-          collectible_condition: item.items.collectible_condition,
-          collectible_notes: item.items.collectible_notes,
-          collectible_color: item.items.collectible_color,
-          price_index: item.items.price_index,
-          rarity_tier: item.items.rarity_tier,
-          index_breakdown: item.items.index_breakdown,
-          music_suggestion: item.items.music_suggestion,
-          music_selection_reason: item.items.music_selection_reason,
-          real_car_photos: item.items.real_car_photos,
-          estimated_value_min: item.items.estimated_value_min,
-          estimated_value_max: item.items.estimated_value_max,
-        }, item.image_url);
-        collectionItemId = result.id;
-      }
-      // Open post dialog with the image
-      setPostImageUrl(item.image_url);
-      setPostItemTitle(item.title);
-      setPostCollectionItemId(collectionItemId);
-      setPostDialogOpen(true);
-    } catch (err) {
-      console.error("Add and publish error:", err);
-      toast({ variant: "destructive", title: "Erro ao adicionar" });
-    }
-  };
-
-  const handleContinue = () => {
-    if (isSubscription) {
-      navigate("/", { replace: true });
-    } else {
-      navigate("/mercado");
-    }
-  };
-
-  // Cart purchase unboxing experience
-  if (isCart && !isSubscription) {
-    return (
-      <div className="min-h-screen bg-background">
-        {/* Header */}
-        <div className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur pt-safe">
-          <div className="flex items-center justify-between px-4 py-3">
-            <div className="flex items-center gap-2">
-              <Package className="h-5 w-5 text-primary" />
-              <h1 className="font-bold text-foreground">
-                {t.checkout?.paymentSuccess || "Compra Realizada!"}
-              </h1>
-            </div>
-            <Button variant="ghost" size="sm" onClick={handleContinue}>
-              {t.checkout?.backToMarket || "Mercado"}
-              <ArrowRight className="h-4 w-4 ml-1" />
-            </Button>
-          </div>
-        </div>
-
-        <div className="p-4 space-y-4 pb-8">
-          {/* Success message */}
-          <div className={`text-center py-4 transform transition-all duration-500 ${showContent ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}>
-            <div className="flex items-center justify-center gap-2 mb-2">
-              <PartyPopper className="h-6 w-6 text-primary" />
-              <h2 className="text-xl font-bold text-foreground">
-                {purchasedItems.length > 1 ? "Seus itens chegaram!" : "Seu item chegou!"}
-              </h2>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Adicione à sua coleção ou publique no feed
-            </p>
-          </div>
-
-          {/* Loading state */}
-          {loadingItems && (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-          )}
-
-          {/* Purchased item cards with 3D flip reveal */}
-          <div className="space-y-6 max-w-md mx-auto">
-            {purchasedItems.map((item, index) => (
-              <PurchasedItemCard
-                key={item.id}
-                item={item}
-                index={index}
-                onAddToCollection={handleAddToCollection}
-                onAddAndPublish={handleAddAndPublish}
-                isRevealed={revealedCards}
-              />
-            ))}
-          </div>
-
-          {/* Continue button after all cards revealed */}
-          {purchasedItems.length > 0 && revealedCards && (
-            <div className="text-center pt-4">
-              <Button onClick={handleContinue} variant="outline" className="gap-2">
-                {t.checkout?.backToMarket || "Voltar ao Mercado"}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
-        </div>
-
-        {/* Post dialog */}
-        <CreatePostDialog
-          open={postDialogOpen}
-          onOpenChange={setPostDialogOpen}
-          imageBase64={postImageUrl}
-          collectionItemId={postCollectionItemId}
-          itemTitle={postItemTitle}
-        />
-      </div>
-    );
-  }
-
-  // Default subscription/single payment success
-  return (
+  void confirm(); return()=>{active=false;};
+ },[subscription,session,user,attempt,queryClient]);
+ const refresh=async()=>{if(!session)return;const {data}=await supabase.functions.invoke("get-purchase-items",{body:{session_id:session}});if(data?.orders)setOrders(data.orders);};
+ useEffect(()=>{if(subscription || !orders.length)return; const timer=setInterval(()=>void refresh(),30000);return()=>clearInterval(timer);},[subscription,orders.length,session]);
+ if(subscription) return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
       <div className={`transform transition-all duration-500 ${showContent ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`}>
         {/* Success Icon */}
@@ -357,4 +101,7 @@ export default function PaymentSuccess() {
       </div>
     </div>
   );
+ return <div className="min-h-screen bg-background pb-safe"><header className="border-b border-border pt-safe"><div className="mx-auto flex max-w-3xl items-center justify-between gap-2 p-4"><h1 className="font-semibold">Sua compra</h1><Button variant="ghost" onClick={()=>navigate("/purchases")}>Minhas compras</Button></div></header><main className="mx-auto max-w-3xl p-4 pb-8">
+ {loading ? <div className="flex flex-col items-center gap-3 py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /><p className="text-sm text-muted-foreground">Confirmando sua compra…</p></div> : error ? <div className="space-y-4 py-12 text-center"><p role="alert">{error}</p><Button onClick={()=>setAttempt(v=>v+1)}>Tentar novamente</Button></div> : <><div className="py-6 text-center"><CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-primary" /><h2 className="text-2xl font-semibold">Parabéns pela compra!</h2><p className="mt-2 text-sm text-muted-foreground">{orders.length>1 ? "Seus carrinhos foram adicionados" : "Seu carrinho foi adicionado"} à garagem do Paddock.</p></div><div className={orders.length === 1 ? "mx-auto grid max-w-md gap-6" : "grid gap-6 sm:grid-cols-2"}>{orders.map(order=><PurchaseOrderCard key={order.id} order={order} onUpdated={()=>void refresh()} reveal />)}</div><div className="mt-6 flex flex-wrap justify-center gap-3"><Button onClick={()=>navigate("/profile")}>Ver minha garagem</Button><Button variant="outline" onClick={()=>navigate("/mercado")}>Voltar ao mercado</Button></div></>}
+ </main></div>;
 }

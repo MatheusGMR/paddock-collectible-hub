@@ -12,9 +12,10 @@ type ShippingStatus = typeof STEPS[number]["key"];
 
 interface OrderTimelineProps {
   status: string;
+  confirmedLabel?: string;
 }
 
-export const OrderTimeline = ({ status }: OrderTimelineProps) => {
+export const OrderTimeline = ({ status, confirmedLabel }: OrderTimelineProps) => {
   const currentIdx = STEPS.findIndex((s) => s.key === status);
 
   return (
@@ -54,7 +55,7 @@ export const OrderTimeline = ({ status }: OrderTimelineProps) => {
                   isFuture && "text-muted-foreground"
                 )}
               >
-                {step.label}
+                {step.key === "confirmed" && confirmedLabel ? confirmedLabel : step.label}
               </span>
             </div>
           );

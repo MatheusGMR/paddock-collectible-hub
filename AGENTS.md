@@ -1,5 +1,7 @@
 # Project decisions
 
+- Require shared delivery confirmation for single and cart checkout, snapshot validated delivery fields in Stripe metadata and paid sales, and finalize sales plus garage entries in a service-only, session-locked transaction; private purchase cards and receipt RPC keep tracking separate from subscription success and labels never print incomplete buyer data.
+
 - Confirm imported listings from returned rows before refreshing desktop/mobile seller inventory; retain failed drafts and expose per-listing WhatsApp links so retries never republish successful rows.
 
 - Share lazy serialized HEIC/HEIF conversion through heicUpload across all photo file inputs, preserving full-resolution decoded sources and leaving other media unchanged; seller imports additionally bound JPEG vision inputs and verify image byte signatures server-side to avoid opaque provider failures.

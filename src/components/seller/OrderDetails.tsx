@@ -27,6 +27,7 @@ interface SaleData {
   tracking_code: string | null;
   created_at: string;
   stripe_session_id: string | null;
+  buyer_delivery: { name?: string; address_street?: string; address_number?: string; address_complement?: string; address_neighborhood?: string; city?: string; address_state?: string; address_zip?: string } | null;
 }
 
 interface ListingData {
@@ -156,7 +157,10 @@ export const OrderDetails = () => {
       const { data, error } = await supabase.functions.invoke("generate-shipping-label", {
         body: { sale_id: sale.id },
       });
-      if (error) throw error;
+      if (error) {
+        const detail = await (error as {context?: Response}).context?.json().catch(() => null);
+        throw new Error(detail?.error ?? "Erro ao gerar etiqueta");
+      }
       if (!data?.html) throw new Error("No label HTML returned");
 
       // Open in new window for printing
@@ -180,7 +184,7 @@ export const OrderDetails = () => {
       }
     } catch (err) {
       console.error("Label generation error:", err);
-      toast({ variant: "destructive", title: "Erro ao gerar etiqueta" });
+      toast({ variant: "destructive", title: "Não foi possível gerar a etiqueta", description: err instanceof Error ? err.message : "Tente novamente." });
     } finally {
       setGeneratingLabel(false);
     }
@@ -270,6 +274,8 @@ export const OrderDetails = () => {
           </div>
         )}
       </Card>
+
+      {sale.buyer_delivery ? <div className="space-y-1 px-1 text-sm"><h2 className="font-semibold text-foreground">Entrega para {sale.buyer_delivery.name}</h2><p className="text-muted-foreground">{[sale.buyer_delivery.address_street, sale.buyer_delivery.address_number, sale.buyer_delivery.address_complement, sale.buyer_delivery.address_neighborhood].filter(Boolean).join(", ")}</p><p className="text-muted-foreground">{[sale.buyer_delivery.city, sale.buyer_delivery.address_state, sale.buyer_delivery.address_zip].filter(Boolean).join(" · ")}</p></div> : <p className="text-sm text-muted-foreground">O comprador ainda precisa confirmar o endereço completo em Minhas compras.</p>}
 
       {/* Pack & Go: Label + optional photo */}
       {(sale.status === "completed" || sale.status === "paid_out") && (
