@@ -70,7 +70,7 @@ section{position:relative}
 .pains{display:grid;grid-auto-flow:column;grid-auto-columns:80%;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:40px -24px 0;padding:0 24px 8px;scrollbar-width:none}
 .pains::-webkit-scrollbar{display:none}
 .pain{scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.pain img{aspect-ratio:4/3;width:100%;object-fit:cover;filter:grayscale(.45) brightness(.85)}
+.pain img{aspect-ratio:4/3;width:100%;height:auto;object-fit:cover;filter:grayscale(.45) brightness(.85)}
 .pain div{padding:18px 20px 22px}
 .pain p{color:var(--muted);font-size:15px;margin-top:6px}
 .swipe{font-size:12px;color:var(--muted);margin-top:12px}
@@ -100,7 +100,7 @@ section{position:relative}
 .feat{display:flex;gap:14px;margin-top:22px}
 .feat svg{flex:none;width:20px;height:20px;color:var(--accent);margin-top:3px}
 .feat p{color:var(--muted);font-size:15px}
-.rounded{border-radius:28px;border:1px solid var(--line);width:100%;object-fit:cover}
+.rounded{border-radius:28px;border:1px solid var(--line);width:100%;height:auto;object-fit:cover}
 /* perguntas */
 .faq{max-width:760px}
 details{border-bottom:1px solid var(--line);padding:20px 0}
