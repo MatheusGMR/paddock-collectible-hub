@@ -110,6 +110,7 @@ export const OrderDetails = () => {
       if (error) throw error;
       setSale((prev) => prev ? { ...prev, shipping_status: nextStatus } : prev);
       toast({ title: `Status atualizado: ${STATUS_LABELS[nextStatus]?.label}` });
+      void supabase.functions.invoke("order-push", { body: { sale_id: sale.id } });
     } catch (err) {
       console.error(err);
       toast({ variant: "destructive", title: "Erro ao atualizar status" });

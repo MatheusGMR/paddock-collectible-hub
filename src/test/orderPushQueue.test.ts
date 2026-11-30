@@ -1,0 +1,24 @@
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import { beforeAll,beforeEach,afterAll,describe,it,expect } from "vitest";
+const sale="11111111-1111-4111-8111-111111111111",listing="22222222-2222-4222-8222-222222222222",buyer="33333333-3333-4333-8333-333333333333",seller="44444444-4444-4444-8444-444444444444";
+let db:PGlite;
+beforeAll(async()=>{db=new PGlite();await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role BYPASSRLS;GRANT USAGE ON SCHEMA public TO anon,authenticated,service_role;
+ CREATE TABLE sales(id uuid PRIMARY KEY,listing_id uuid,buyer_id text,seller_id text,status text,shipping_status text,buyer_received_at timestamptz);
+ CREATE TABLE listings(id uuid PRIMARY KEY,title text);INSERT INTO listings VALUES('${listing}','Ford Escort');`);
+ await db.exec(readFileSync("drizzle/migrations/0012_order_status_push_outbox.sql","utf8"));
+ await db.exec(readFileSync("drizzle/migrations/0013_restrict_order_push_queue_grants.sql","utf8"));},30000);
+beforeEach(async()=>{await db.exec("RESET ROLE;TRUNCATE sales CASCADE;");});
+afterAll(async()=>{await db?.close();});
+const insert=async(status="completed")=>db.query("INSERT INTO sales VALUES($1,$2,$3,$4,$5,'confirmed',NULL)",[sale,listing,buyer,seller,status]);
+describe("fila privada de push de compras e vendas",()=>{
+ it("pagamento confirmado cria um aviso para cada participante com seu pedido",async()=>{await insert();expect((await db.query("SELECT user_id,audience,url FROM order_push_events ORDER BY audience")).rows).toEqual([{user_id:buyer,audience:"buyer",url:`/purchases?sale=${sale}`},{user_id:seller,audience:"seller",url:`/seller/order/${sale}`}]);});
+ it("checkout pendente não dispara aviso de compra",async()=>{await insert("pending");expect((await db.query("SELECT * FROM order_push_events")).rows).toEqual([]);});
+ it.each(["preparing","in_transit","delivered"])("%s chega a comprador e lojista mesmo após alterações rápidas",async status=>{await insert();await db.query("UPDATE sales SET shipping_status=$1",[status]);expect((await db.query("SELECT user_id,event_key FROM order_push_events WHERE event_key=$1 ORDER BY audience",[status])).rows).toEqual([{user_id:buyer,event_key:status},{user_id:seller,event_key:status}]);});
+ it("confirmação de recebimento avisa ambas as partes",async()=>{await insert();await db.exec("UPDATE sales SET shipping_status='delivered',buyer_received_at=now()");expect((await db.query("SELECT user_id FROM order_push_events WHERE event_key='received' ORDER BY audience")).rows).toEqual([{user_id:buyer},{user_id:seller}]);});
+ it("não perde preparação quando já mudou para trânsito",async()=>{await insert();await db.exec("UPDATE sales SET shipping_status='preparing';UPDATE sales SET shipping_status='in_transit';");expect((await db.query("SELECT event_key,count(*)::int as total FROM order_push_events GROUP BY event_key ORDER BY event_key")).rows).toEqual([{event_key:"confirmed",total:2},{event_key:"in_transit",total:2},{event_key:"preparing",total:2}]);});
+ it("evita avisos duplicados ao atualizar ou confirmar novamente",async()=>{await insert();await db.exec("UPDATE sales SET shipping_status='preparing';UPDATE sales SET shipping_status='preparing';");await db.query("SELECT enqueue_order_status_push($1,'confirmed')",[sale]);expect((await db.query("SELECT count(*)::int as total FROM order_push_events")).rows).toEqual([{total:4}]);});
+ it("somente o serviço pode acessar ou criar eventos",async()=>{await insert();await db.exec("SET ROLE authenticated");await expect(db.query("SELECT * FROM order_push_events")).rejects.toThrow(/permission denied/);await expect(db.query("SELECT enqueue_order_status_push($1,'confirmed')",[sale])).rejects.toThrow(/permission denied/);});
+ it("uma fila em processamento não é reivindicada por outro envio",async()=>{await insert();expect((await db.query("SELECT id FROM claim_order_push_events(NULL)")).rows).toHaveLength(2);expect((await db.query("SELECT id FROM claim_order_push_events(NULL)")).rows).toHaveLength(0);});
+ it("recupera eventos quando o envio cai antes de finalizar",async()=>{await insert();await db.query("SELECT id FROM claim_order_push_events(NULL)");await db.exec("UPDATE order_push_events SET locked_until=now()-interval '1 second'");expect((await db.query("SELECT attempts FROM claim_order_push_events(NULL)")).rows).toEqual([{attempts:2},{attempts:2}]);});
+});

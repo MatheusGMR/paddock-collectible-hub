@@ -45,3 +45,5 @@
 
 - [x] Exigir confirmação de dados completos de entrega antes do checkout e preservar endereço do pedido nas etiquetas; compra individual, carrinho e etiqueta incompletos rejeitados no serviço real, confirmação de endereço legado disponível ao comprador.
 - [x] Mostrar parabéns pela compra, garagem e acompanhamento com confirmação de recebimento e notificações; pagamento Stripe já concluído confirmado e lido no app em celular/computador sem nova cobrança ou duplicação, 31 testes aprovados; evolução de envio e recebimento verificados em testes isolados, sem alterar o envio de pedidos reais.
+
+- [x] Enviar push de confirmação e evolução de pedidos para comprador e lojista pelo emissor existente, com deduplicação e recuperação de falhas; dois avisos reais de compra/venda do pedido pago aceitos pelo provedor e registrados como enviados, sem alterar envio, endereço ou pagamento; recebimento físico no aparelho depende de permissão.

@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { dispatchOrderPush } from "../_shared/orderPush.ts";
 import { deliverySchema, deliveryFields } from "../_shared/delivery.ts";
 const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version" };
 serve(async req => {
@@ -37,6 +38,19 @@ serve(async req => {
     const parsed = deliverySchema.safeParse(Object.fromEntries(deliveryFields.map(([key]) => [key,metadata[`delivery_${key}`] ?? ""])));
     const {data: result,error: saveError} = await db.rpc("finalize_marketplace_purchase", {p_session:session_id,p_buyer:auth.user.id,p_records:records,p_delivery:parsed.success ? parsed.data : null});
     if (saveError) throw saveError;
+    // Confirmation events are durable; an unavailable push provider must never fail a paid purchase.
+    EdgeRuntime.waitUntil((async () => {
+    try {
+      const {data: sales} = await db.from("sales").select("id,listing_id").eq("stripe_session_id",session_id).eq("buyer_id",auth.user.id).order("created_at",{ascending:false});
+      const seen = new Set<string>();
+      for (const sale of sales ?? []) {
+        if (seen.has(sale.listing_id)) continue;
+        seen.add(sale.listing_id);
+        await db.rpc("enqueue_order_status_push",{p_sale:sale.id,p_event:"confirmed"});
+        await dispatchOrderPush(sale.id);
+      }
+    } catch { console.error("Order push pending for automatic retry"); }
+    })());
     return respond(result);
   } catch (error) {
     console.error("confirm-payment failed", error instanceof Error ? error.name : "Error");

@@ -830,6 +830,65 @@ export type Database = {
           },
         ]
       }
+      order_push_events: {
+        Row: {
+          attempts: number
+          audience: string
+          available_at: string
+          body: string
+          created_at: string
+          event_key: string
+          id: string
+          locked_until: string | null
+          sale_id: string
+          sent_at: string | null
+          state: string
+          title: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          audience: string
+          available_at?: string
+          body: string
+          created_at?: string
+          event_key: string
+          id?: string
+          locked_until?: string | null
+          sale_id: string
+          sent_at?: string | null
+          state?: string
+          title: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          audience?: string
+          available_at?: string
+          body?: string
+          created_at?: string
+          event_key?: string
+          id?: string
+          locked_until?: string | null
+          sale_id?: string
+          sent_at?: string | null
+          state?: string
+          title?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_push_events_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_comments: {
         Row: {
           content: string
@@ -1984,6 +2043,31 @@ export type Database = {
       }
       blocked_user_ids: { Args: never; Returns: string[] }
       check_email_exists: { Args: { p_email: string }; Returns: Json }
+      claim_order_push_events: {
+        Args: { p_sale?: string }
+        Returns: {
+          attempts: number
+          audience: string
+          available_at: string
+          body: string
+          created_at: string
+          event_key: string
+          id: string
+          locked_until: string | null
+          sale_id: string
+          sent_at: string | null
+          state: string
+          title: string
+          url: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "order_push_events"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       complete_purchase_delivery: {
         Args: { p_buyer: string; p_delivery: Json; p_sale: string }
         Returns: undefined
@@ -1994,6 +2078,10 @@ export type Database = {
       }
       current_user_conversation_ids: { Args: never; Returns: string[] }
       delete_account_data: { Args: { p_user_id: string }; Returns: undefined }
+      enqueue_order_status_push: {
+        Args: { p_event: string; p_sale: string }
+        Returns: undefined
+      }
       finalize_marketplace_purchase: {
         Args: {
           p_buyer: string

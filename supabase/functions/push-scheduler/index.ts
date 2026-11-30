@@ -1,6 +1,7 @@
 // Runs every few minutes: sends due scheduled campaigns and automatic triggers.
 // Idempotent: every automatic delivery uses a unique (trigger_key, ref_key).
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { dispatchOrderPush } from "../_shared/orderPush.ts";
 import { admin, sendToUsers } from "../_shared/push.ts";
 
 const DAY = 86400000;
@@ -11,6 +12,11 @@ Deno.serve(async (req) => {
   const db = admin();
   const log: Record<string, number> = {};
   try {
+    // Durable order events are operational, independent of promotional controls.
+    const orderPush = await dispatchOrderPush();
+    log.order_status_sent = orderPush.sent;
+    log.order_status_pending = orderPush.pending;
+
     // 1) Scheduled campaigns
     const { data: due } = await db.from("push_campaigns").select("*")
       .eq("status", "scheduled").lte("scheduled_at", new Date().toISOString());
@@ -67,15 +73,6 @@ Deno.serve(async (req) => {
     for (const m of msgs || []) {
       const { data: parts } = await db.from("conversation_participants").select("user_id").eq("conversation_id", m.conversation_id).neq("user_id", m.sender_id);
       for (const p of parts || []) await fire("message", p.user_id, `${m.id}:${p.user_id}`, { actor: actorNames.get(m.sender_id) || "Alguém" }, true);
-    }
-
-    const recent = new Date(Date.now() - 30 * DAY).toISOString();
-    const { data: sales } = await db.from("sales").select("id,seller_id,buyer_id,shipping_status,listings(title)")
-      .in("status", ["completed", "paid_out"]).gte("created_at", recent).limit(500);
-    for (const s of sales || []) {
-      const listing = (s as any).listings?.title || "Seu item";
-      await fire("sale", s.seller_id, s.id, { listing }, true);
-      if (["in_transit", "shipped", "delivered"].includes(s.shipping_status)) await fire("shipped", s.buyer_id, s.id, { listing }, true);
     }
 
     if (T.has("new_listing")) {

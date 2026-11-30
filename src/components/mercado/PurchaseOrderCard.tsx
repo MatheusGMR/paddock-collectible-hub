@@ -26,7 +26,7 @@ export function PurchaseOrderCard({order,onUpdated,reveal=false}:{order:Purchase
   const {error}=await supabase.rpc("confirm_purchase_received",{p_sale:order.id});
   setBusy(false);
   if(error) toast({variant:"destructive",title:"Não foi possível confirmar o recebimento"});
-  else {setConfirmOpen(false);onUpdated();toast({title:"Recebimento confirmado!"});}
+  else {setConfirmOpen(false);onUpdated();toast({title:"Recebimento confirmado!"});void supabase.functions.invoke("order-push",{body:{sale_id:order.id}});}
  };
  const saveDelivery=async(delivery:DeliveryData)=>{
   setBusy(true);

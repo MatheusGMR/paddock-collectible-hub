@@ -1,5 +1,7 @@
 # Project decisions
 
+- Queue status pushes for both parties; shared sender marks success only after provider acceptance, with stable references and durable scheduler retries. Browser dispatch is order-owner-only.
+
 - Require shared delivery confirmation for single and cart checkout, snapshot validated delivery fields in Stripe metadata and paid sales, and finalize sales plus garage entries in a service-only, session-locked transaction; private purchase cards and receipt RPC keep tracking separate from subscription success and labels never print incomplete buyer data.
 
 - Confirm imported listings from returned rows before refreshing desktop/mobile seller inventory; retain failed drafts and expose per-listing WhatsApp links so retries never republish successful rows.
