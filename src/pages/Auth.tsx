@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBiometricAuth } from "@/hooks/useBiometricAuth";
@@ -12,13 +12,15 @@ import { AuthStepPassword } from "@/components/auth/AuthStepPassword";
 import { AuthStepLogin } from "@/components/auth/AuthStepLogin";
 import { AuthStepPermissions } from "@/components/auth/AuthStepPermissions";
 import { AuthStepProfileType } from "@/components/auth/AuthStepProfileType";
+import { AuthStepStore } from "@/components/auth/AuthStepStore";
+import { SELLER_INTENT_KEY, emptyStoreInfo, isSellerLink, sellerSignupMetadata, type StoreInfo } from "@/lib/sellerSignup";
 import { AuthProgressDots } from "@/components/auth/AuthProgressDots";
 import { AnimatePresence, motion } from "framer-motion";
 
 type ProfileType = "collector" | "seller";
-type AuthStep = "email" | "register-name" | "register-username" | "register-phone" | "register-profile-type" | "register-password" | "login" | "permissions";
+type AuthStep = "email" | "register-name" | "register-username" | "register-phone" | "register-profile-type" | "register-store" | "register-password" | "login" | "permissions";
 
-const REGISTER_STEPS: AuthStep[] = ["email", "register-name", "register-username", "register-phone", "register-profile-type", "register-password"];
+const REGISTER_STEPS: AuthStep[] = ["email", "register-name", "register-username", "register-phone", "register-profile-type", "register-store", "register-password"];
 
 interface FormData {
   email: string;
@@ -34,14 +36,23 @@ interface UserProfile {
 }
 
 const Auth = () => {
+  const [searchParams] = useSearchParams();
+  const sellerLink = isSellerLink(searchParams);
+  const signupOrigin = searchParams.get("origem");
+  const [storeInfo, setStoreInfo] = useState<StoreInfo>(emptyStoreInfo);
   const [step, setStep] = useState<AuthStep>("email");
   const [formData, setFormData] = useState<FormData>({
     email: "",
     name: "",
     username: "",
     phone: "",
-    profileType: null,
+    profileType: sellerLink ? "seller" : null,
   });
+
+  // Keep the seller intent across Google/OAuth redirects and existing-account logins
+  useEffect(() => {
+    if (sellerLink) sessionStorage.setItem(SELLER_INTENT_KEY, "seller");
+  }, [sellerLink]);
   const [existingProfile, setExistingProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [direction, setDirection] = useState(1);
@@ -67,6 +78,12 @@ const Auth = () => {
       if (returnUrl) {
         sessionStorage.removeItem("paddock_return_url");
         navigate(returnUrl, { replace: true });
+        return;
+      }
+      // Arrived through the seller link: open the panel, which activates the store for existing collectors
+      if (sessionStorage.getItem(SELLER_INTENT_KEY) === "seller") {
+        sessionStorage.removeItem(SELLER_INTENT_KEY);
+        navigate("/seller", { replace: true });
         return;
       }
       // On web, check if user is seller and redirect to seller dashboard
@@ -128,23 +145,11 @@ const Auth = () => {
         password,
         formData.username,
         formData.name,
-        formData.phone
+        formData.phone,
+        // The signup trigger creates profile, seller flag and store record together
+        formData.profileType === "seller" ? sellerSignupMetadata(storeInfo, signupOrigin) : undefined
       );
       if (error) throw error;
-
-      // After signup, if seller, mark profile as seller
-      if (formData.profileType === "seller") {
-        // Small delay to ensure profile is created by trigger
-        setTimeout(async () => {
-          const { data: { user: currentUser } } = await supabase.auth.getUser();
-          if (currentUser) {
-            await supabase
-              .from("profiles")
-              .update({ is_seller: true } as any)
-              .eq("user_id", currentUser.id);
-          }
-        }, 1000);
-      }
 
       goToStep("permissions");
     } catch (error) {
@@ -211,7 +216,8 @@ const Auth = () => {
   };
 
   // Calculate progress for registration steps
-  const currentRegisterIndex = REGISTER_STEPS.indexOf(step);
+  const activeSteps = formData.profileType === "seller" ? REGISTER_STEPS : REGISTER_STEPS.filter((s) => s !== "register-store");
+  const currentRegisterIndex = activeSteps.indexOf(step);
   const isRegistering = currentRegisterIndex > 0;
 
   const slideVariants = {
@@ -229,7 +235,7 @@ const Auth = () => {
 
       {/* Progress dots - always rendered to avoid layout shift, invisible when not registering */}
       <div className={`mb-6 transition-opacity duration-200 ${isRegistering && step !== "permissions" ? "opacity-100" : "opacity-0 pointer-events-none"}`}>
-        <AuthProgressDots currentStep={Math.max(0, currentRegisterIndex - 1)} totalSteps={5} />
+        <AuthProgressDots currentStep={Math.max(0, currentRegisterIndex - 1)} totalSteps={activeSteps.length - 1} />
       </div>
 
       {/* Step content - fixed height container for consistent layout */}
@@ -297,15 +303,24 @@ const Auth = () => {
               <AuthStepProfileType
                 selected={formData.profileType}
                 onSelect={(profileType) => setFormData((p) => ({ ...p, profileType }))}
-                onNext={() => goToStep("register-password")}
+                onNext={() => goToStep(formData.profileType === "seller" ? "register-store" : "register-password")}
                 onBack={() => goToStep("register-phone", -1)}
+              />
+            )}
+
+            {step === "register-store" && (
+              <AuthStepStore
+                value={storeInfo}
+                onChange={setStoreInfo}
+                onNext={() => goToStep("register-password")}
+                onBack={() => goToStep("register-profile-type", -1)}
               />
             )}
 
             {step === "register-password" && (
               <AuthStepPassword
                 onSubmit={handlePasswordRegister}
-                onBack={() => goToStep("register-profile-type", -1)}
+                onBack={() => goToStep(formData.profileType === "seller" ? "register-store" : "register-profile-type", -1)}
                 loading={loading}
               />
             )}

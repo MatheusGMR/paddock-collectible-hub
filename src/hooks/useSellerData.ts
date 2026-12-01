@@ -100,11 +100,13 @@ export const useSellerData = () => {
 
   const activateSeller = async () => {
     if (!user) return;
-    await supabase
-      .from("profiles")
-      .update({ is_seller: true } as any)
-      .eq("user_id", user.id);
+    const { error } = await supabase.rpc("activate_seller_profile", {});
+    if (error) {
+      console.error("activate_seller_profile failed", error);
+      return;
+    }
     setIsSeller(true);
+    await loadSellerDetails();
   };
 
   const loadSellerDetails = useCallback(async () => {

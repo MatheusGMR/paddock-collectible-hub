@@ -6,7 +6,7 @@
 
 - Confirm imported listings from returned rows before refreshing desktop/mobile seller inventory; retain failed drafts and expose per-listing WhatsApp links so retries never republish successful rows.
 
-- Share lazy serialized HEIC/HEIF conversion through heicUpload across all photo file inputs, preserving full-resolution decoded sources and leaving other media unchanged; seller imports additionally bound JPEG vision inputs and verify image byte signatures server-side to avoid opaque provider failures.
+- All photo inputs convert HEIC/HEIF via heicUpload (lazy, serialized, full-res); seller imports also bound JPEG size and verify byte signatures server-side.
 
 - Keep batch photo work in a yielding two-worker pool, serialize file reads and per-photo crops, pause camera inference underneath uploads, bound remote waits and offer explicit retries after visual fallback; this avoids Safari memory spikes and silent retry loops while preserving originals.
 
@@ -51,3 +51,5 @@
 - While the scanner is open, stretch html/body to the shared scanner height (`html[data-scanner-open]`); iOS paints the page background over the native camera wherever the document stops short of the screen.
 
 - Notify wishing collectors in-app from a listings trigger (once per listing via unique index) when an active listing gains its first real photo; matching uses senn_wishes manufacturer/model/max price so it stays server-side and private.
+
+- Seller flag + seller_details are created server-side (signup trigger or `activate_seller_profile` RPC), never by browser updates; sellers keep one collector account.

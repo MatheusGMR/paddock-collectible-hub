@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { SplashScreen } from "@/components/SplashScreen";
 import { DeepLinkHandler } from "@/components/DeepLinkHandler";
@@ -265,7 +265,7 @@ const SubscriptionFlow = ({ children }: { children: React.ReactNode }) => {
 
   // Bypass subscription flow for admin and auth routes
   // Account settings/deletion must remain accessible after a trial expires.
-  const bypassRoutes = ["/admin", "/auth", "/privacy", "/instalar", "/conheca", "/profile", "/purchases", "/payment-success", "/payment-canceled", "/subscription-success", "/seller", "/store", "/listing"];
+  const bypassRoutes = ["/admin", "/auth", "/lojista", "/privacy", "/instalar", "/conheca", "/profile", "/purchases", "/payment-success", "/payment-canceled", "/subscription-success", "/seller", "/store", "/listing"];
   if (bypassRoutes.some(r => location.pathname.startsWith(r))) {
     return <>{children}</>;
   }
@@ -412,7 +412,7 @@ const AppContent = () => {
       setInitialAuthChecked(true);
       if (!user) {
         // Allow public routes without auth
-        const publicRoutes = ["/auth", "/store", "/listing", "/privacy", "/instalar", "/conheca"];
+        const publicRoutes = ["/auth", "/lojista", "/store", "/listing", "/privacy", "/instalar", "/conheca"];
         const isPublicRoute = publicRoutes.some(r => location.pathname.startsWith(r));
         if (!isPublicRoute && !hasOAuthCallbackParams && !visitorDestination) {
           navigate("/auth", { replace: true });
@@ -424,7 +424,7 @@ const AppContent = () => {
   // Handle sign out - redirect to auth when user becomes null AFTER initial check
   useEffect(() => {
     if (initialAuthChecked && !loading && !user) {
-      const publicRoutes = ["/auth", "/store", "/listing", "/privacy", "/instalar", "/conheca"];
+      const publicRoutes = ["/auth", "/lojista", "/store", "/listing", "/privacy", "/instalar", "/conheca"];
       const isPublicRoute = publicRoutes.some(r => location.pathname.startsWith(r));
       if (!isPublicRoute && !hasOAuthCallbackParams && !visitorDestination) {
         navigate("/auth", { replace: true });
@@ -444,6 +444,7 @@ const AppContent = () => {
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/auth" element={<Auth />} />
+            <Route path="/lojista" element={<Navigate to="/auth?perfil=lojista" replace />} />
             <Route path="/scanner" element={<Scanner />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/senn" element={<AdminSenn />} />

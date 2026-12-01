@@ -1,3 +1,4 @@
+import { SellerOnboardingChecklist } from "@/components/seller/SellerOnboardingChecklist";
 import { Routes, Route } from "react-router-dom";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { SellerSidebar } from "@/components/seller/SellerSidebar";
@@ -173,7 +174,12 @@ const SellerPage = () => {
               storeUrl={`${window.location.origin}/store/${user?.id}`}
             />
           </header>
-          <div className="p-6">
+          <div className="p-6 space-y-6">
+            <SellerOnboardingChecklist
+              sellerDetails={sellerDetails}
+              activeListings={inventory?.total_active ?? 0}
+              onOpen={(t) => navigate(t === "conta" ? "/seller/conta" : "/seller/importar")}
+            />
             <Routes>
               <Route
                 index

@@ -1,3 +1,4 @@
+import { SellerOnboardingChecklist } from "@/components/seller/SellerOnboardingChecklist";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
@@ -238,6 +239,11 @@ const SellerMobilePage = () => {
       }
     >
       <div className="space-y-4">
+        <SellerOnboardingChecklist
+          sellerDetails={sellerDetails}
+          activeListings={inventory?.total_active ?? 0}
+          onOpen={(t) => setTab(t)}
+        />
         {/* Quick Stats */}
         <div className="grid grid-cols-2 gap-3">
           <Card className="border-border">
