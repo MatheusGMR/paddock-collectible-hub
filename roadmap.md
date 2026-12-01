@@ -1,5 +1,5 @@
 - [x] Habilitar Pix e cartão no checkout individual/carrinho em BRL; checkout real aberto sem pagamento e 37 testes aprovados.
-- [ ] Ativar confirmação automática sem retorno do comprador: aviso criado no Stripe e função implantada; aguarda chave de assinatura do aviso salva pelo proprietário. Pagamento Pix real ainda não efetuado.
+- [x] Ativar confirmação automática sem retorno do comprador: aviso Stripe configurado, chave salva e assinaturas inválidas recusadas; pagamento Pix real ainda não efetuado.
 - [x] Abrir o detalhe do colecionável diretamente ao tocar no card da home.
 - [x] Atualizar estoque ativo após importar/publicar no computador e celular e oferecer links individuais para WhatsApp; nove testes aprovados, publicação real e leitura no estoque sem recarregar verificadas nos dois painéis, anúncios temporários removidos e vendas existentes preservadas.
 - [x] Corrigir formato das fotos na importação do lojista; nove testes aprovados e foto BMP real convertida, identificada e exibida na revisão autenticada, sem publicar anúncios.
