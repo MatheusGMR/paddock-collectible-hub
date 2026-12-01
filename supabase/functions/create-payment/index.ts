@@ -111,6 +111,7 @@ serve(async (req) => {
       customer: customerId,
       customer_email: customerId ? undefined : userEmail,
       payment_method_types: [...marketplaceCheckoutMethods],
+      adaptive_pricing: { enabled: false },
       line_items: [
         {
           price_data: {

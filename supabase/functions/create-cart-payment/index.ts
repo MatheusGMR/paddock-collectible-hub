@@ -123,6 +123,7 @@ serve(async (req) => {
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
       payment_method_types: [...marketplaceCheckoutMethods],
+      adaptive_pricing: { enabled: false },
       line_items: lineItems,
       mode: "payment",
       success_url: `${origin}/payment-success?session_id={CHECKOUT_SESSION_ID}&cart=true`,
