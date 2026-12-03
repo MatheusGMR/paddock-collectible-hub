@@ -218,7 +218,7 @@ export const SellerConta = ({ sellerDetails, onSave, loading }: SellerContaProps
       <Separator />
 
       {/* Address Section */}
-      <Card className="bg-card border-border">
+      <Card id="seller-envio" className="bg-card border-border scroll-mt-24">
         <CardHeader>
           <CardTitle className="text-base">Endereço</CardTitle>
           <CardDescription>Endereço da loja ou do vendedor</CardDescription>
@@ -276,7 +276,7 @@ export const SellerConta = ({ sellerDetails, onSave, loading }: SellerContaProps
       </Card>
 
       {/* Bank / Pix Section */}
-      <Card className="bg-card border-border">
+      <Card id="seller-recebimento" className="bg-card border-border scroll-mt-24">
         <CardHeader>
           <CardTitle className="text-base">Dados Bancários</CardTitle>
           <CardDescription>Utilizados para recebimento dos pagamentos via Stripe</CardDescription>

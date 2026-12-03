@@ -288,7 +288,7 @@ const Auth = () => {
             {step === "register-phone" && (
               <AuthStepField
                 title="Qual é o seu telefone?"
-                subtitle="Para recuperação de conta (opcional)"
+                subtitle="Para recuperação de conta (opcional — pode pular)"
                 placeholder="(11) 99999-9999"
                 value={formData.phone}
                 onChange={(phone) => setFormData((p) => ({ ...p, phone }))}

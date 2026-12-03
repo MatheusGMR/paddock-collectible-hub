@@ -30,7 +30,7 @@ export const AuthStepField = ({
 }: AuthStepFieldProps) => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (value.trim()) onNext();
+    if (value.trim() || !required) onNext();
   };
 
   return (
@@ -62,10 +62,10 @@ export const AuthStepField = ({
 
       <Button
         type="submit"
-        disabled={!value.trim()}
+        disabled={required && !value.trim()}
         className="w-full h-14 bg-primary text-primary-foreground hover:bg-primary/90 font-medium text-base gap-2"
       >
-        Continuar
+        {!required && !value.trim() ? "Pular" : "Continuar"}
         <ArrowRight className="h-5 w-5" />
       </Button>
     </form>

@@ -437,8 +437,8 @@ export default function ListingDetails() {
             </p>
             <p className="text-xs text-muted-foreground">
               {language === "pt-BR"
-                ? "Apple Pay, Google Pay e Cartão de Crédito"
-                : "Apple Pay, Google Pay and Credit Card"}
+                ? "Pix, Apple Pay, Google Pay e cartão"
+                : "Pix, Apple Pay, Google Pay and card"}
             </p>
           </div>
         </div>

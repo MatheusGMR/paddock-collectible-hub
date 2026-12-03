@@ -155,8 +155,8 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
                 <TableRow>
                   <TableHead>Produto</TableHead>
                   <TableHead>Preço</TableHead>
-                  <TableHead>Fonte</TableHead>
-                  <TableHead>Data</TableHead>
+                  <TableHead className="hidden md:table-cell">Fonte</TableHead>
+                  <TableHead className="hidden md:table-cell">Data</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="w-10"></TableHead>
                 </TableRow>
@@ -182,7 +182,7 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
                             alt={item.title}
                             className="h-10 w-10 rounded-md object-cover"
                           />
-                          <span className="font-medium text-foreground truncate max-w-[200px]">
+                          <span className="font-medium text-foreground truncate max-w-[120px] md:max-w-[200px]">
                             {item.title}
                           </span>
                         </div>
@@ -190,10 +190,10 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
                       <TableCell className="font-semibold">
                         {formatPrice(item.price, item.currency)}
                       </TableCell>
-                      <TableCell className="text-muted-foreground text-sm">
+                      <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
                         {item.source_name}
                       </TableCell>
-                      <TableCell className="text-muted-foreground text-sm">
+                      <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
                         {new Date(item.created_at).toLocaleDateString("pt-BR")}
                       </TableCell>
                       <TableCell>
@@ -271,7 +271,7 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
                               alt={item.title}
                               className="h-10 w-10 rounded-md object-cover"
                             />
-                            <span className="font-medium text-foreground truncate max-w-[200px]">
+                            <span className="font-medium text-foreground truncate max-w-[120px] md:max-w-[200px]">
                               {item.title}
                             </span>
                           </div>

@@ -246,7 +246,7 @@ const SellerStorefront = () => {
       storeUrl,
       ``,
       `📦 Envio para todo o Brasil`,
-      `💳 Pagamento seguro via Apple Pay, Google Pay e cartão`,
+      `💳 Pagamento seguro via Pix, Apple Pay, Google Pay e cartão`,
     ].join("\n");
     shareViaWhatsApp(text);
   };
