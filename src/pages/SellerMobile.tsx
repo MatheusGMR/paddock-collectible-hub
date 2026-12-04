@@ -165,6 +165,7 @@ const SellerMobilePage = () => {
           loading={false}
           onRefresh={loadInventory}
           onImport={() => setTab("importar")}
+          onOrders={() => setTab("pedidos")}
           storeName={sellerDetails?.business_name}
         />
       </SellerShell>

@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Plus, ImagePlus } from "lucide-react";
+import { Loader2, Plus, ImagePlus, CheckCircle2, Share2, ExternalLink } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { hasListingPhoto, requireListingPhoto } from "@/lib/listingPhoto";
 import { convertHeicUpload, imageUploadAccept } from "@/lib/heicUpload";
+import { shareListingViaWhatsApp } from "@/lib/shareWhatsApp";
+import { useNavigate } from "react-router-dom";
 
 interface NewListingSheetProps {
   open: boolean;
@@ -27,6 +29,8 @@ export const NewListingSheet = ({ open, onOpenChange, onCreated, storeName }: Ne
   const [imageUrl, setImageUrl] = useState("");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [published, setPublished] = useState<{ id: string; title: string; price: number; currency: string; image_url: string } | null>(null);
+  const navigate = useNavigate();
 
   const reset = () => {
     setTitle("");
@@ -75,7 +79,7 @@ export const NewListingSheet = ({ open, onOpenChange, onCreated, storeName }: Ne
     setSaving(true);
     try {
       const photoUrl = await requireListingPhoto(imageUrl);
-      const { error } = await supabase.from("listings").insert({
+      const { data, error } = await supabase.from("listings").insert({
         user_id: user.id,
         title: title.trim(),
         description: description.trim() || null,
@@ -86,14 +90,15 @@ export const NewListingSheet = ({ open, onOpenChange, onCreated, storeName }: Ne
         source_name: storeName || "Paddock",
         source_country: "BR",
         status: "active",
-      });
+      }).select("id,title,price,currency,image_url").single();
 
       if (error) throw error;
+      if (!data) throw new Error("Não foi possível confirmar a publicação. Tente novamente.");
 
       toast({ title: "Anúncio publicado!" });
+      setPublished(data);
       reset();
       onCreated();
-      onOpenChange(false);
     } catch (err: any) {
       toast({
         title: "Erro ao publicar anúncio",
@@ -106,13 +111,20 @@ export const NewListingSheet = ({ open, onOpenChange, onCreated, storeName }: Ne
   };
 
   return (
-    <Sheet open={open} onOpenChange={(o) => { if (!saving) onOpenChange(o); }}>
+    <Sheet open={open} onOpenChange={(o) => { if (!saving && !uploading) { onOpenChange(o); if (!o) setPublished(null); } }}>
       <SheetContent className="overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>Novo Anúncio</SheetTitle>
+          <SheetTitle>{published ? "Anúncio publicado" : "Novo Anúncio"}</SheetTitle>
+          <SheetDescription className="sr-only">{published ? "Colecionável ativo na loja" : "Foto, título e preço do colecionável"}</SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-5 mt-6">
+        {published ? <div className="mt-6 space-y-5">
+          <img src={published.image_url} alt={published.title} className="aspect-[4/3] w-full rounded-xl bg-muted object-contain" />
+          <div className="space-y-2"><p className="flex items-center gap-2 text-sm text-primary"><CheckCircle2 className="h-4 w-4" />Ativo no estoque e na vitrine</p><h3 className="text-lg font-semibold break-words">{published.title}</h3><p className="text-lg font-semibold">{new Intl.NumberFormat("pt-BR", { style: "currency", currency: published.currency }).format(published.price)}</p></div>
+          <Button className="w-full gap-2" onClick={() => void shareListingViaWhatsApp(published)}><Share2 className="h-4 w-4" />Compartilhar no WhatsApp</Button>
+          <Button variant="outline" className="w-full gap-2" onClick={() => { onOpenChange(false); setPublished(null); navigate(`/listing/${published.id}`); }}><ExternalLink className="h-4 w-4" />Ver anúncio</Button>
+          <Button variant="ghost" className="w-full gap-2" onClick={() => setPublished(null)}><Plus className="h-4 w-4" />Anunciar outro colecionável</Button>
+        </div> : <div className="space-y-5 mt-6">
           <div className="space-y-2">
             <Label>Foto do colecionável</Label>
             <label className="relative flex h-48 w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-muted/30">
@@ -160,7 +172,7 @@ export const NewListingSheet = ({ open, onOpenChange, onCreated, storeName }: Ne
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="new-desc">Descrição</Label>
+            <Label htmlFor="new-desc">Descrição (opcional)</Label>
             <Textarea
               id="new-desc"
               value={description}
@@ -178,7 +190,7 @@ export const NewListingSheet = ({ open, onOpenChange, onCreated, storeName }: Ne
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             Publicar anúncio
           </Button>
-        </div>
+        </div>}
       </SheetContent>
     </Sheet>
   );

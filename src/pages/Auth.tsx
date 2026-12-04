@@ -15,7 +15,7 @@ import { AuthStepProfileType } from "@/components/auth/AuthStepProfileType";
 import { AuthStepStore } from "@/components/auth/AuthStepStore";
 import { SELLER_INTENT_KEY, emptyStoreInfo, isSellerLink, sellerSignupMetadata, type StoreInfo } from "@/lib/sellerSignup";
 import { AuthProgressDots } from "@/components/auth/AuthProgressDots";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 type ProfileType = "collector" | "seller";
 type AuthStep = "email" | "register-name" | "register-username" | "register-phone" | "register-profile-type" | "register-store" | "register-password" | "login" | "permissions";
@@ -56,6 +56,7 @@ const Auth = () => {
   const [existingProfile, setExistingProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [direction, setDirection] = useState(1);
+  const reducedMotion = useReducedMotion();
 
   const { signIn, signUp, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -113,6 +114,7 @@ const Auth = () => {
       const { data, error } = await supabase.functions.invoke('check-user-exists', {
         body: { email: formData.email },
       });
+      if (error) throw error;
 
       if (data?.exists) {
         if (data.profile) {
@@ -125,8 +127,7 @@ const Auth = () => {
         setStep("register-name");
       }
     } catch {
-      setDirection(1);
-      setStep("register-name");
+      toast({ title: "Não foi possível verificar seu email", description: "Tente novamente. Seus dados continuam aqui.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -221,9 +222,9 @@ const Auth = () => {
   const isRegistering = currentRegisterIndex > 0;
 
   const slideVariants = {
-    enter: (dir: number) => ({ x: dir > 0 ? 300 : -300, opacity: 0 }),
+    enter: (dir: number) => ({ x: reducedMotion ? 0 : dir > 0 ? 300 : -300, opacity: 0 }),
     center: { x: 0, opacity: 1 },
-    exit: (dir: number) => ({ x: dir > 0 ? -300 : 300, opacity: 0 }),
+    exit: (dir: number) => ({ x: reducedMotion ? 0 : dir > 0 ? -300 : 300, opacity: 0 }),
   };
 
   return (
@@ -265,6 +266,9 @@ const Auth = () => {
                 title="Como você se chama?"
                 subtitle="Seu nome completo"
                 placeholder="Nome completo"
+                name="name"
+                autoComplete="name"
+                autoCapitalize="words"
                 value={formData.name}
                 onChange={(name) => setFormData((p) => ({ ...p, name }))}
                 onNext={() => goToStep("register-username")}
@@ -277,6 +281,9 @@ const Auth = () => {
                 title="Escolha um nome de usuário"
                 subtitle="Como você quer ser identificado na comunidade"
                 placeholder="@usuario"
+                name="username"
+                autoComplete="username"
+                autoCapitalize="none"
                 value={formData.username}
                 onChange={(username) => setFormData((p) => ({ ...p, username }))}
                 onNext={() => goToStep("register-phone")}
@@ -295,6 +302,8 @@ const Auth = () => {
                 onNext={() => goToStep("register-profile-type")}
                 onBack={() => goToStep("register-username", -1)}
                 type="tel"
+                name="tel"
+                autoComplete="tel-national"
                 required={false}
               />
             )}

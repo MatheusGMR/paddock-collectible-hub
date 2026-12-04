@@ -25,9 +25,10 @@ interface SellerInventoryProps {
   onRefresh?: () => void;
   onImport?: () => void;
   storeName?: string | null;
+  onOrders?: () => void;
 }
 
-export const SellerInventory = ({ inventory, loading, onRefresh, onImport, storeName }: SellerInventoryProps) => {
+export const SellerInventory = ({ inventory, loading, onRefresh, onImport, storeName, onOrders }: SellerInventoryProps) => {
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState("active");
   const [editItem, setEditItem] = useState<any>(null);
@@ -62,7 +63,7 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
   return (
     <div className="space-y-6">
       {/* Stats Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <Card className="bg-card border-border">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
@@ -89,7 +90,7 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-card border-border">
+        <Card className="col-span-2 md:col-span-1 bg-card border-border">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-full bg-amber-500/10 flex items-center justify-center">
@@ -149,7 +150,16 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
         </TabsList>
 
         <TabsContent value="active">
-          <Card className="border-border">
+          <div className="divide-y divide-border md:hidden">
+            {filteredActive.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">{search ? "Nenhum anúncio encontrado" : "Nenhum item ativo no estoque"}</p> : filteredActive.map(item => <div key={item.id} className="flex items-center gap-3 py-3">
+              <Button variant="ghost" className="h-auto flex-1 min-w-0 justify-start gap-3 p-0 text-left whitespace-normal" onClick={() => setEditItem(item)}>
+                <img src={item.image_url} alt={item.title} className="h-16 w-16 shrink-0 rounded-lg object-cover bg-muted" />
+                <span className="min-w-0 space-y-1"><span className="block line-clamp-2 text-sm font-medium">{item.title}</span><span className="block text-sm font-semibold">{formatPrice(item.price, item.currency)}</span><span className="block text-xs text-primary">Ativo</span></span>
+              </Button>
+              <Button variant="ghost" size="icon" className="shrink-0" aria-label={`Compartilhar ${item.title} no WhatsApp`} title="Compartilhar via WhatsApp" onClick={() => void shareListingViaWhatsApp(item)}><Share2 className="h-4 w-4" /></Button>
+            </div>)}
+          </div>
+          <Card className="hidden md:block border-border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -231,7 +241,13 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
         </TabsContent>
 
         <TabsContent value="sold">
-          <Card className="border-border">
+          <div className="divide-y divide-border md:hidden">
+            {filteredSold.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">{search ? "Nenhum anúncio encontrado" : "Nenhum item vendido"}</p> : filteredSold.map((item: any) => <Button key={item.id} variant="ghost" className="h-auto w-full justify-start gap-3 rounded-none px-0 py-3 text-left whitespace-normal" onClick={() => onOrders ? onOrders() : navigate("/seller/pedidos")}>
+              <img src={item.image_url} alt={item.title} className="h-16 w-16 shrink-0 rounded-lg object-cover bg-muted" />
+              <span className="min-w-0 flex-1 space-y-1"><span className="block line-clamp-2 text-sm font-medium">{item.title}</span><span className="block text-sm">{formatPrice(item.sale_price || item.price, item.currency)}</span><span className="block text-xs text-primary">{item.shipping_status === "preparing" ? "Preparando envio" : item.shipping_status === "in_transit" ? "Em trânsito" : item.shipping_status === "delivered" ? "Entregue" : "Compra confirmada"}</span></span>
+            </Button>)}
+          </div>
+          <Card className="hidden md:block border-border">
             <Table>
               <TableHeader>
                 <TableRow>

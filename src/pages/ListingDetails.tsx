@@ -88,6 +88,13 @@ export default function ListingDetails() {
 
   useEffect(() => {
     const fetchListing = async () => {
+      setIsLoading(true);
+      setError(null);
+      setItem(null);
+      setExtraPhotos([]);
+      setBrokenPhotos([]);
+      setSellerProfile(null);
+      setSellerStats(null);
       if (!id) {
         setError("ID não encontrado");
         setIsLoading(false);
@@ -103,6 +110,8 @@ export default function ListingDetails() {
 
         if (fetchError) throw fetchError;
         setListing(data);
+        // Show the listing/photo while secondary attributes and seller stats load.
+        setIsLoading(false);
 
         // Fetch item data if linked
         if (data.item_id) {
@@ -241,7 +250,7 @@ export default function ListingDetails() {
         </div>
       </div>
 
-      <div className="p-4 space-y-6">
+      <div className="mx-auto max-w-3xl p-4 space-y-6">
         {/* Image */}
         <div className="relative -mx-4">
           <ListingPhotoGallery
@@ -456,7 +465,7 @@ export default function ListingDetails() {
 
       {/* Fixed Bottom Buy Buttons */}
       {listing.status === "sold" ? (
-        <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-background/95 p-4 backdrop-blur text-center">
+        <div className="fixed bottom-0 left-0 right-0 mx-auto max-w-3xl border-t border-border bg-background/95 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur text-center">
           <Badge variant="secondary" className="bg-destructive/10 text-destructive border-destructive/30 text-base px-6 py-2">
             Vendido
           </Badge>
@@ -465,7 +474,7 @@ export default function ListingDetails() {
           </p>
         </div>
       ) : !user ? (
-        <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-background/95 p-4 backdrop-blur space-y-2">
+        <div className="fixed bottom-0 left-0 right-0 mx-auto max-w-3xl border-t border-border bg-background/95 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur space-y-2">
           <Button
             className="w-full"
             size="lg"
@@ -481,7 +490,7 @@ export default function ListingDetails() {
           </p>
         </div>
       ) : (
-        <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-background/95 p-4 backdrop-blur space-y-2">
+        <div className="fixed bottom-0 left-0 right-0 mx-auto max-w-3xl border-t border-border bg-background/95 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur space-y-2">
           <BuyButton
             listingId={listing.id}
             price={listing.price}

@@ -366,7 +366,7 @@ export const ResultCarousel = ({
           tierAccent.border, tierAccent.glow,
           "overflow-hidden",
           "animate-slide-up-card",
-          isExpanded ? "max-h-[85vh]" : "max-h-[20vh]",
+          "max-h-[85dvh]",
           dragOffset === 0 && "transition-[max-height,transform] duration-300 ease-out"
         )}
         style={{ 
@@ -382,11 +382,13 @@ export const ResultCarousel = ({
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
         >
-          {/* Visual drag indicator */}
+          <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-2" aria-label={isExpanded ? "Recolher resultado" : "Expandir resultado"} aria-expanded={isExpanded} onTouchStart={e => e.stopPropagation()} onTouchEnd={e => e.stopPropagation()} onClick={() => setIsExpanded(v => !v)}>
+            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+          </Button>
           <div className="mx-auto w-12 h-1.5 rounded-full bg-muted-foreground/30 mb-3" />
           
           {/* Car title as main header */}
-          <h2 className="text-xl font-bold text-foreground text-center px-4">
+          <h2 className="text-xl font-bold text-foreground text-center px-12 break-words">
             {result.realCar.brand} {result.realCar.model}
           </h2>
           <p className="text-sm text-muted-foreground text-center mt-0.5">
@@ -406,25 +408,25 @@ export const ResultCarousel = ({
         {/* Navigation arrows for multiple items */}
         {remainingResults.length > 1 && (
           <>
-            <button
+            <Button variant="secondary" size="icon" aria-label="Colecionável anterior"
               onClick={scrollPrev}
-              className="absolute left-2 top-6 z-10 p-2 bg-background/80 backdrop-blur-sm rounded-full shadow-lg"
+              className="absolute left-2 top-6 z-10 bg-background/80 backdrop-blur-sm rounded-full"
               disabled={selectedIndex === 0}
             >
               <ChevronLeft className={cn("h-5 w-5", selectedIndex === 0 ? "text-muted-foreground" : "text-foreground")} />
-            </button>
-            <button
+            </Button>
+            <Button variant="secondary" size="icon" aria-label="Próximo colecionável"
               onClick={scrollNext}
-              className="absolute right-2 top-6 z-10 p-2 bg-background/80 backdrop-blur-sm rounded-full shadow-lg"
+              className="absolute right-2 top-6 z-10 bg-background/80 backdrop-blur-sm rounded-full"
               disabled={selectedIndex === remainingResults.length - 1}
             >
               <ChevronRight className={cn("h-5 w-5", selectedIndex === remainingResults.length - 1 ? "text-muted-foreground" : "text-foreground")} />
-            </button>
+            </Button>
           </>
         )}
 
         {/* Current item - vertical scroll only, locked horizontal */}
-        <div className="px-4 pt-4 pb-2 overflow-x-hidden">
+          <div className={cn("px-4 pt-4 pb-2 overflow-x-hidden", !isExpanded && "hidden")}>
           <div className="space-y-4 max-h-[50vh] overflow-y-auto overflow-x-hidden pb-2">
             {/* Hero image with highlighted bounding box for context */}
             <HighlightedImage
@@ -658,7 +660,7 @@ export const ResultCarousel = ({
                   ) : (
                     <Send className="h-4 w-4 mr-2" />
                   )}
-                  Adicionar e Anunciar
+                  Adicionar e Publicar
                 </Button>
               </>
             )}
@@ -668,14 +670,14 @@ export const ResultCarousel = ({
           {remainingResults.length > 1 && (
             <div className="flex justify-center gap-2 py-2">
               {remainingResults.map((_, idx) => (
-                <button
+                <Button variant="ghost" size="icon" aria-label={`Ver colecionável ${idx + 1}`}
                   key={idx}
                   onClick={() => setSelectedIndex(idx)}
                   className={cn(
-                    "w-2 h-2 rounded-full transition-all",
-                    idx === selectedIndex ? "bg-primary w-4" : "bg-muted-foreground/30"
+                    "h-8 w-8 rounded-full",
+                    idx === selectedIndex ? "text-primary" : "text-muted-foreground"
                   )}
-                />
+                ><span className={cn("h-2 rounded-full", idx === selectedIndex ? "bg-primary w-4" : "bg-muted-foreground/30 w-2")} /></Button>
               ))}
             </div>
           )}

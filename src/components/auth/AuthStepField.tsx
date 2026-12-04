@@ -14,6 +14,8 @@ interface AuthStepFieldProps {
   minLength?: number;
   required?: boolean;
   autoCapitalize?: string;
+  autoComplete?: string;
+  name?: string;
 }
 
 export const AuthStepField = ({
@@ -27,6 +29,9 @@ export const AuthStepField = ({
   type = "text",
   minLength,
   required = true,
+  autoCapitalize = "sentences",
+  autoComplete,
+  name,
 }: AuthStepFieldProps) => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,14 +40,15 @@ export const AuthStepField = ({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 w-full">
-      <button
+      <Button
+        variant="ghost"
         type="button"
         onClick={onBack}
-        className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        className="h-auto justify-start px-0 gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         Voltar
-      </button>
+      </Button>
 
       <div className="space-y-2">
         <h2 className="text-2xl font-semibold text-foreground">{title}</h2>
@@ -51,6 +57,11 @@ export const AuthStepField = ({
 
       <Input
         type={type}
+        aria-label={placeholder}
+        name={name}
+        autoComplete={autoComplete}
+        autoCapitalize={autoCapitalize}
+        enterKeyHint="next"
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}

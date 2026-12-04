@@ -1,3 +1,8 @@
+- [x] Refinar primeiro acesso: preenchimento automático, tentativas seguras e movimento reduzido; cadastro até loja e retorno ao anúncio verificados no celular e computador.
+- [x] Refinar revisão da captura: expansão acessível e ações de garagem/publicação claras, preservando fila; testes de captura e salvamento aprovados.
+- [x] Refinar anúncio com galeria 4:3, abertura antecipada, controles de fotos e confirmação de entrega; testes de endereço aprovados, sem cobrança.
+- [x] Refinar publicação com confirmação, foto, WhatsApp e próximo anúncio; estoque móvel com ações visíveis e acesso a pedidos; testes de publicação aprovados.
+- [ ] Validar ponta a ponta autenticada das jornadas refinadas (captura → garagem, publicação → estoque/pedidos, checkout); criação automática da conta de teste recusada por campo obrigatório no cadastro, sem usar contas reais.
 - [x] Habilitar Pix e cartão no checkout individual/carrinho em BRL; checkout real aberto sem pagamento e 37 testes aprovados.
 - [x] Ativar confirmação automática sem retorno do comprador: aviso Stripe configurado, chave salva e assinaturas inválidas recusadas; pagamento Pix real ainda não efetuado.
 - [x] Abrir o detalhe do colecionável diretamente ao tocar no card da home.

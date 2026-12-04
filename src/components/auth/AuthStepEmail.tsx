@@ -70,6 +70,12 @@ export const AuthStepEmail = ({ email, onEmailChange, onContinue, loading }: Aut
 
       <Input
         type="email"
+        name="email"
+        aria-label="Email"
+        autoComplete="email"
+        autoCapitalize="none"
+        autoCorrect="off"
+        enterKeyHint="next"
         placeholder="seu@email.com"
         value={email}
         onChange={(e) => onEmailChange(e.target.value)}
