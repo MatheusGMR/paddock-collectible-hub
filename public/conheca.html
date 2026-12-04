@@ -62,6 +62,7 @@ section{position:relative}
 .btn small{display:block;font-size:10px;font-weight:500;opacity:.75}
 .btn.primary{background:var(--accent);color:var(--ink);border-color:transparent;box-shadow:0 10px 40px -10px var(--glow)}
 .btn svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn .brand-logo{width:24px;height:24px;flex:none;object-fit:contain}
 .qr{display:flex;align-items:center;gap:12px;margin-left:8px}
 .qr .code{background:#fff;padding:6px;border-radius:12px;width:76px;height:76px}
 .qr p{font-size:12px;color:var(--muted);max-width:15ch}
@@ -128,7 +129,6 @@ footer{border-top:1px solid var(--line);padding:32px 24px calc(32px + env(safe-a
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-apple" viewBox="0 0 24 24"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
   <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4M17 19h4"/></symbol>
@@ -279,7 +279,8 @@ footer{border-top:1px solid var(--line);padding:32px 24px calc(32px + env(safe-a
 
   function iosBtn(primary, loc){
     var l = APP_STORE_URL ? ["Baixar na", "App Store"] : ["Instalar no", "iPhone"];
-    return '<a class="btn' + (primary ? ' primary' : '') + '" href="' + iosHref + '" data-track="cta_ios" data-loc="' + loc + '">' + icon("apple") + '<span><small>' + l[0] + '</small>' + l[1] + '</span></a>';
+    var appleLogo = primary ? '/__l5e/assets-v1/8f5c2e5a-3399-4e4d-bbab-cb31fef88c3c/apple-black.svg' : '/__l5e/assets-v1/9188d164-229c-4fde-80ee-3c363110e357/apple-white.svg';
+    return '<a class="btn' + (primary ? ' primary' : '') + '" href="' + iosHref + '" data-track="cta_ios" data-loc="' + loc + '"><img class="brand-logo" src="' + appleLogo + '" alt="" aria-hidden="true" width="24" height="24"><span><small>' + l[0] + '</small>' + l[1] + '</span></a>';
   }
   function andBtn(primary, loc){
     return '<a class="btn' + (primary ? ' primary' : '') + '" href="' + andHref + '" data-track="cta_android" data-loc="' + loc + '">' + icon("phone") + '<span><small>Instalar no</small>Android</span></a>';
