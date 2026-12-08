@@ -22,10 +22,10 @@
 
 - Generate public brand/model catalog HTML and sitemap from anonymous-readable active listings at build time, preserving a public snapshot for offline builds; crawlers must receive content without React or access to private collections.
 - Validate listing photographs before publication and share verified photo loading across public cards, stores and details; suppress missing/broken/placeholder photos rather than substituting another item, and open the original photo for enlargement.
-- Keep catalog prices labelled as seller asking prices and never replace missing product photos with stock or placeholder imagery; listing details remain the source for current availability and checkout.
+- Label catalog prices as seller asking prices and never use stock/placeholder photos; listing details own availability and checkout.
 
 - Share AppHeader and SocialIconButton across collector screens and keep tab transitions opacity-only; consistent controls and motion must not create transformed ancestors that displace sticky headers or camera overlays.
-- Define social interaction timings in global CSS and honor reduced motion; retain Vaul's native drawer gestures rather than overriding its drag transforms.
+- Keep social timings in global CSS honoring reduced motion; never override Vaul's drag transforms.
 
 - Create conversation membership only through the authenticated direct-conversation RPC; allow clients to update only read timestamps, so they cannot join or move into someone else's conversation.
 - Use a caller-scoped security-definer membership lookup for participant reads, with authenticated-only execution, to avoid recursive participant policies without leaking unrelated conversations.
@@ -54,4 +54,4 @@
 
 - Seller flag + seller_details are created server-side (signup trigger or `activate_seller_profile` RPC), never by browser updates; sellers keep one collector account.
 
-- Publish feed posts only through `postOutbox` (IndexedDB entry whose id is the post id and storage file name), flushed on enqueue, reconnect, focus and a timer; network failures wait and only server refusals fail, so offline posts survive restarts without duplicates. Collection saves hit by network errors stay accepted and retry on reconnect.
+- Publish feed posts only via `postOutbox` (persisted, entry id = post id): network failures wait and retry, so offline posts never fail or duplicate.
