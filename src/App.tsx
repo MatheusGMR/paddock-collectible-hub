@@ -9,6 +9,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { SplashScreen } from "@/components/SplashScreen";
 import { DeepLinkHandler } from "@/components/DeepLinkHandler";
 import { PushPermissionPrompt } from "@/components/PushPermissionPrompt";
+import { PostOutboxSync } from "@/components/posts/PostOutboxSync";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { SubscriptionProvider, useSubscription } from "@/contexts/SubscriptionContext";
@@ -494,6 +495,7 @@ const App = () => {
               <TooltipProvider>
                 <Toaster />
                 <Sonner />
+                <PostOutboxSync />
                 <BrowserRouter>
                   <DeepLinkHandler />
                   <AppContent />

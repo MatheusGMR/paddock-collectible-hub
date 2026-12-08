@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { createPost, uploadPostImage, uploadPostVideo } from "@/lib/api/posts";
+import { enqueuePost } from "@/lib/postOutbox";
+import { isOffline } from "@/lib/network";
 
 interface CreatePostDialogProps {
   open: boolean;
@@ -35,14 +36,14 @@ export function CreatePostDialog({
   onSuccess,
 }: CreatePostDialogProps) {
   const [caption, setCaption] = useState("");
-  const [isPublishing, setIsPublishing] = useState(false);
+  const isPublishing = false;
   const { toast } = useToast();
   const { user } = useAuth();
   const { t } = useLanguage();
 
   const isVideo = !!videoUrl && !!videoBlob;
 
-  const handlePublish = async () => {
+  const handlePublish = () => {
     if (!user) {
       toast({
         title: t.scanner.signInRequired,
@@ -52,61 +53,27 @@ export function CreatePostDialog({
       return;
     }
 
-    setIsPublishing(true);
-
-    try {
-      let mediaUrl: string;
-
-      if (isVideo && videoBlob) {
-        // Upload video
-        const uploadResult = await uploadPostVideo(user.id, videoBlob);
-        
-        if (!uploadResult.success || !uploadResult.url) {
-          throw new Error(uploadResult.error || "Failed to upload video");
-        }
-        mediaUrl = uploadResult.url;
-      } else if (imageBase64) {
-        // Upload image
-        const uploadResult = await uploadPostImage(user.id, imageBase64);
-        
-        if (!uploadResult.success || !uploadResult.url) {
-          throw new Error(uploadResult.error || "Failed to upload image");
-        }
-        mediaUrl = uploadResult.url;
-      } else {
-        throw new Error("No media to upload");
-      }
-
-      // Create the post
-      const postResult = await createPost({
-        userId: user.id,
-        imageUrl: mediaUrl,
-        caption: caption.trim() || undefined,
-        collectionItemId,
-      });
-
-      if (!postResult.success) {
-        throw new Error(postResult.error || "Failed to create post");
-      }
-
-      toast({
-        title: t.posts.postSuccess,
-        description: t.posts.postSuccessDesc,
-      });
-
-      onOpenChange(false);
-      setCaption("");
-      onSuccess?.();
-    } catch (error) {
-      console.error("Publish error:", error);
-      toast({
-        title: t.posts.postError,
-        description: t.posts.postErrorDesc,
-        variant: "destructive",
-      });
-    } finally {
-      setIsPublishing(false);
+    const media = isVideo && videoBlob ? videoBlob : imageBase64;
+    if (!media) {
+      toast({ title: t.posts.postError, description: t.posts.postErrorDesc, variant: "destructive" });
+      return;
     }
+
+    // Confirm now; the outbox delivers it, waiting for the network when needed.
+    enqueuePost({
+      userId: user.id,
+      kind: isVideo ? "video" : "image",
+      media,
+      caption: caption.trim() || undefined,
+      collectionItemId,
+      itemTitle,
+    });
+    toast(isOffline()
+      ? { title: "Sem internet no momento", description: "Seu post está guardado e será publicado assim que a conexão voltar." }
+      : { title: "Publicando…", description: "Seu post aparece no feed em instantes." });
+    onOpenChange(false);
+    setCaption("");
+    onSuccess?.();
   };
 
   return (

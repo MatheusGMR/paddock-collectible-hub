@@ -14,6 +14,7 @@ import { useScreenTips } from "@/hooks/useScreenTips";
 import { useFeedPersonalization, usePersonalizedItems } from "@/hooks/useFeedPersonalization";
 import { ObservedFeedItem } from "@/components/feed/ObservedFeedItem";
 import { topic } from "@/lib/feedPersonalization";
+import { PendingPosts } from "@/components/feed/PendingPosts";
 
 type FeedItem =
   | { type: "post"; data: FeedPost }
@@ -227,6 +228,7 @@ const Index = () => {
       />
       
       <FeedContentFilter value={feedFilter} onChange={handleFilterChange} />
+      {showPosts && <PendingPosts />}
       
       {(loading || newsLoading || personalization.loading) && !isRefreshing ? (
         <div className="flex items-center justify-center py-20">

@@ -4,12 +4,30 @@ import { supabase } from "@/integrations/supabase/client";
 import { enqueueCollectionSave } from "@/lib/collectionSaveQueue";
 import { toast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
+import { isNetworkError, isOffline } from "@/lib/network";
 
 // One notice can recover every failed photo, even after the review was closed.
 const failedSaves = new Map<symbol, () => Promise<string | void>>();
 let failureNotice: ReturnType<typeof toast> | undefined;
 export function retryFailedCollectionSaves() {
   return Promise.all([...failedSaves.values()].map(retry => retry()));
+}
+
+let waitingForConnection = false;
+function waitForConnection() {
+  if (waitingForConnection || typeof window === "undefined") return;
+  waitingForConnection = true;
+  const retry = () => {
+    if (failedSaves.size === 0) {
+      waitingForConnection = false;
+      window.removeEventListener("online", retry);
+      clearInterval(timer);
+      return;
+    }
+    if (!isOffline()) void retryFailedCollectionSaves();
+  };
+  const timer = setInterval(retry, 20_000);
+  window.addEventListener("online", retry);
 }
 
 interface Options<T> {
@@ -70,8 +88,19 @@ export function useBackgroundCollectionSave<T extends object>(options: Options<T
         if (mounted.current && latest.current.userId === userId) latest.current.onSaved?.();
         return id;
       }, (error: unknown) => {
-        updateReview(false);
         failedSaves.set(taskId, run);
+        if (isNetworkError(error)) {
+          // The car stays accepted on screen and is sent when the connection returns.
+          waitForConnection();
+          failureNotice?.dismiss();
+          failureNotice = toast({
+            title: "Aguardando conexão",
+            description: "O carrinho está guardado e entra na garagem assim que a internet voltar.",
+            duration: 8000,
+          });
+          return;
+        }
+        updateReview(false);
         failureNotice = toast({
           title: "Não foi possível adicionar o carrinho",
           description: error instanceof Error ? error.message : "A foto foi preservada. Tente novamente.",

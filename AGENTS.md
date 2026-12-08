@@ -53,3 +53,5 @@
 - Notify wishing collectors in-app from a listings trigger (once per listing via unique index) when an active listing gains its first real photo; matching uses senn_wishes manufacturer/model/max price so it stays server-side and private.
 
 - Seller flag + seller_details are created server-side (signup trigger or `activate_seller_profile` RPC), never by browser updates; sellers keep one collector account.
+
+- Publish feed posts only through `postOutbox` (IndexedDB entry whose id is the post id and storage file name), flushed on enqueue, reconnect, focus and a timer; network failures wait and only server refusals fail, so offline posts survive restarts without duplicates. Collection saves hit by network errors stay accepted and retry on reconnect.
