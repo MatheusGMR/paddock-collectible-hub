@@ -6,6 +6,7 @@ import { MarketValue, formatBRL, getConfidenceLabel, getConfidenceColor } from "
 import { cn } from "@/lib/utils";
 import { UserPriceGuess } from "./UserPriceGuess";
 import { supabase } from "@/integrations/supabase/client";
+import type { UserPrices } from "@/lib/database";
 
 interface RefinedValue {
   refined_min: number | null;
@@ -24,14 +25,18 @@ interface MarketValueCardProps {
   marketValue: MarketValue;
   itemId?: string;
   onGuessSaved?: () => void;
+  /** Review card, before the car is saved: values are kept here and registered on add. */
+  prices?: UserPrices;
+  onPricesChange?: (prices: UserPrices) => void;
 }
 
-export const MarketValueCard = ({ marketValue, itemId, onGuessSaved }: MarketValueCardProps) => {
+export const MarketValueCard = ({ marketValue, itemId, onGuessSaved, prices, onPricesChange }: MarketValueCardProps) => {
   const [showGuess, setShowGuess] = useState(false);
   const [guessType, setGuessType] = useState<"guess" | "paid">("guess");
   const [refined, setRefined] = useState<RefinedValue | null>(null);
 
-  const canSubmitPrice = !!itemId;
+  const drafting = !itemId && !!onPricesChange;
+  const canSubmitPrice = !!itemId || drafting;
 
   const fetchRefined = useCallback(async () => {
     if (!itemId) return;
@@ -90,10 +95,12 @@ export const MarketValueCard = ({ marketValue, itemId, onGuessSaved }: MarketVal
       </div>
 
       {/* User Guess Section */}
-      {showGuess && itemId ? (
+      {showGuess && canSubmitPrice ? (
         <UserPriceGuess
           itemId={itemId}
           type={guessType}
+          initialValue={drafting ? prices?.[guessType] : undefined}
+          onValue={drafting ? (value) => onPricesChange?.({ ...prices, [guessType]: value }) : undefined}
           onSaved={handleGuessSaved}
           onCancel={() => setShowGuess(false)}
         />
@@ -108,7 +115,7 @@ export const MarketValueCard = ({ marketValue, itemId, onGuessSaved }: MarketVal
             title={!canSubmitPrice ? "Adicione à coleção primeiro" : undefined}
           >
             <MessageSquare className="h-3.5 w-3.5 mr-1" />
-            Meu palpite
+            {drafting && prices?.guess ? `Palpite: ${formatBRL(prices.guess)}` : "Meu palpite"}
           </Button>
           <Button
             variant="outline"
@@ -119,11 +126,17 @@ export const MarketValueCard = ({ marketValue, itemId, onGuessSaved }: MarketVal
             title={!canSubmitPrice ? "Adicione à coleção primeiro" : undefined}
           >
             <ShoppingCart className="h-3.5 w-3.5 mr-1" />
-            Quanto paguei
+            {drafting && prices?.paid ? `Paguei: ${formatBRL(prices.paid)}` : "Quanto paguei"}
           </Button>
         </div>
       )}
       
+      {drafting && (prices?.guess || prices?.paid) && (
+        <p className="text-[10px] text-muted-foreground text-center">
+          Registrado quando você adicionar à coleção
+        </p>
+      )}
+
       {/* Hint when no itemId */}
       {!canSubmitPrice && (
         <p className="text-[10px] text-muted-foreground text-center">

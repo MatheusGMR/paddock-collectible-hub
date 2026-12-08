@@ -7,22 +7,32 @@ import { useToast } from "@/hooks/use-toast";
 import { savePriceEstimate } from "@/lib/database";
 
 interface UserPriceGuessProps {
-  itemId: string; // Required - must have a valid item_id
+  itemId?: string;
   type: "guess" | "paid";
+  /** Before the car is in the collection: keep the value to register when it is added. */
+  onValue?: (value: number) => void;
+  initialValue?: number;
   onSaved?: () => void;
   onCancel?: () => void;
 }
 
-export const UserPriceGuess = ({ itemId, type, onSaved, onCancel }: UserPriceGuessProps) => {
-  const [value, setValue] = useState("");
+export const UserPriceGuess = ({ itemId, type, onSaved, onCancel, onValue, initialValue }: UserPriceGuessProps) => {
+  const [value, setValue] = useState(initialValue ? String(initialValue).replace(".", ",") : "");
   const [saving, setSaving] = useState(false);
   const { user } = useAuth();
   const { toast } = useToast();
 
   const handleSave = async () => {
-    const numValue = parseFloat(value.replace(/[^\d.,]/g, "").replace(",", "."));
+    const cleaned = value.replace(/[^\d.,]/g, "");
+    const numValue = parseFloat(cleaned.includes(",") ? cleaned.replace(/\./g, "").replace(",", ".") : cleaned);
     if (isNaN(numValue) || numValue <= 0) {
       toast({ title: "Valor inválido", description: "Digite um valor válido em Reais.", variant: "destructive" });
+      return;
+    }
+
+    if (onValue && !itemId) {
+      onValue(numValue);
+      onSaved?.();
       return;
     }
 
@@ -66,12 +76,14 @@ export const UserPriceGuess = ({ itemId, type, onSaved, onCancel }: UserPriceGue
           onChange={(e) => setValue(e.target.value)}
           className="pl-10 h-9 text-sm"
           autoFocus
+          onKeyDown={(event) => { if (event.key === "Enter") void handleSave(); }}
+          aria-label={type === "paid" ? "Quanto pagou, em reais" : "Quanto acha que vale, em reais"}
         />
       </div>
-      <Button size="icon" className="h-9 w-9 shrink-0" onClick={handleSave} disabled={saving || !value || !itemId}>
+      <Button size="icon" aria-label="Confirmar valor" className="h-9 w-9 shrink-0" onClick={handleSave} disabled={saving || !value || (!itemId && !onValue)}>
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
       </Button>
-      <Button size="icon" variant="ghost" className="h-9 w-9 shrink-0" onClick={onCancel}>
+      <Button size="icon" variant="ghost" aria-label="Cancelar" className="h-9 w-9 shrink-0" onClick={onCancel}>
         <X className="h-4 w-4" />
       </Button>
     </div>

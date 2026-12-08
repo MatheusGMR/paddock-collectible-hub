@@ -26,6 +26,7 @@ export interface AnalysisResult {
   };
   priceIndex?: PriceIndex;
   marketValue?: { min: number; max: number; currency: string; source: string; confidence: 'high' | 'medium' | 'low' };
+  userPrices?: { guess?: number; paid?: number };
   musicSuggestion?: string;
   musicSelectionReason?: string;
   musicListeningTip?: string;

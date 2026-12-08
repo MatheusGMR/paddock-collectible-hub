@@ -15,6 +15,7 @@ import { MarketValueCard } from "./MarketValueCard";
 import { BoundingBox } from "@/lib/imageCrop";
 import { CollectiblePhotoEditor } from "@/components/collection/CollectiblePhotoEditor";
 import { RarityContext } from "@/lib/rarityContext";
+import type { UserPrices } from "@/lib/database";
 
 interface AnalysisResult {
   boundingBox?: BoundingBox;
@@ -45,6 +46,7 @@ interface AnalysisResult {
   isDuplicate?: boolean;
   existingItemImage?: string;
   marketValue?: MarketValue;
+  userPrices?: UserPrices;
 }
 
 interface ResultCarouselProps {
@@ -52,6 +54,7 @@ interface ResultCarouselProps {
   originalImage?: string;
   onAdjustPhoto: (index: number, image: string) => void;
   onRarityContextChange: (index: number, context: RarityContext) => void;
+  onUserPricesChange: (index: number, prices: UserPrices) => void;
   onAddToCollection: (index: number) => Promise<string | void>; // Returns itemId on success
   onSkip: (index: number) => void;
   onComplete: () => void;
@@ -212,6 +215,7 @@ export const ResultCarousel = ({
   originalImage,
   onAdjustPhoto,
   onRarityContextChange,
+  onUserPricesChange,
   onAddToCollection,
   onSkip,
   onComplete,
@@ -486,6 +490,8 @@ export const ResultCarousel = ({
               <MarketValueCard 
                 marketValue={result.marketValue} 
                 itemId={addedItemIds?.get(originalIndex)}
+                prices={result.userPrices}
+                onPricesChange={(prices) => onUserPricesChange(originalIndex, prices)}
               />
             )}
 

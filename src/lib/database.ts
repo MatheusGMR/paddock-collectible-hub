@@ -662,6 +662,22 @@ export const savePriceEstimate = async (input: PriceEstimateInput): Promise<void
   if (error) throw error;
 };
 
+/** Values the collector typed on the review card before the car had an id. */
+export interface UserPrices {
+  guess?: number;
+  paid?: number;
+}
+
+/** Register the typed values once the car exists; returns false when any could not be saved. */
+export const saveUserPrices = async (itemId: string, userId: string, prices?: UserPrices): Promise<boolean> => {
+  const entries = ([["user_guess", prices?.guess], ["user_paid", prices?.paid]] as const)
+    .filter((entry): entry is ["user_guess" | "user_paid", number] => typeof entry[1] === "number" && entry[1] > 0);
+  const saved = await Promise.allSettled(entries.map(([source, price_brl]) =>
+    savePriceEstimate({ item_id: itemId, user_id: userId, source, price_brl })));
+  saved.forEach(result => { if (result.status === "rejected") console.error("[PriceGuess] Error:", result.reason); });
+  return saved.every(result => result.status === "fulfilled");
+};
+
 export const getCollectionTotalValue = async (userId: string): Promise<{ min: number; max: number }> => {
   const { data, error } = await supabase
     .from("user_collection")

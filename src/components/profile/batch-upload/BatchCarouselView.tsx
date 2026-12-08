@@ -7,6 +7,7 @@ import { IndexBreakdown } from "@/components/index/IndexBreakdown";
 import { ScoreHero } from "@/components/scanner/ScoreHero";
 import { MarketValueCard } from "@/components/scanner/MarketValueCard";
 import { formatBRL } from "@/lib/priceIndex";
+import type { UserPrices } from "@/lib/database";
 import { cn } from "@/lib/utils";
 import { ConsolidatedResult } from "./types";
 import { MusicPlayer } from "@/components/scanner/MusicPlayer";
@@ -24,6 +25,7 @@ interface BatchCarouselViewProps {
   skippedIndices: Set<number>;
   getOriginalPhoto: (index: number) => string | undefined;
   onAdjustPhoto: (index: number, image: string) => void;
+  onUserPricesChange: (index: number, prices: UserPrices) => void;
 }
 
 // Collapsible section component - same as scanner ResultCarousel
@@ -70,6 +72,7 @@ export function BatchCarouselView({
   skippedIndices,
   getOriginalPhoto,
   onAdjustPhoto,
+  onUserPricesChange,
 }: BatchCarouselViewProps) {
   const { t } = useLanguage();
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -253,6 +256,8 @@ export function BatchCarouselView({
               {result.marketValue && result.marketValue.min > 0 && (
                 <MarketValueCard
                   marketValue={result.marketValue}
+                  prices={result.userPrices}
+                  onPricesChange={(prices) => onUserPricesChange(originalIndex, prices)}
                 />
               )}
 

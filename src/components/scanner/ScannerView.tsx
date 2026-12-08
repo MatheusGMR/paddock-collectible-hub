@@ -10,7 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useGuidedTips } from "@/contexts/GuidedTipsContext";
 import { useThemeColor } from "@/hooks/useThemeColor";
-import { addToCollection, checkDuplicateInCollection } from "@/lib/database";
+import { addToCollection, checkDuplicateInCollection, saveUserPrices, type UserPrices } from "@/lib/database";
 import { isBase64DataUri } from "@/lib/uploadImage";
 import { storeCollectionPhotos } from "@/lib/collectionPhoto";
 import { runBatchPool } from "@/lib/batchPool";
@@ -142,6 +142,7 @@ interface AnalysisResult {
   croppedImage?: string; // Will be populated after cropping
   photoAdjusted?: boolean;
   userContext?: RarityContext;
+  userPrices?: UserPrices;
   isDuplicate?: boolean; // Duplicate detection flag
   existingItemImage?: string; // Image of existing item if duplicate
   marketValue?: { min: number; max: number; currency: string; source: string; confidence: 'high' | 'medium' | 'low' };
@@ -2108,6 +2109,9 @@ export const ScannerView = () => {
       );
 
       await updateSavedRarity(collectionItem.id, result.userContext);
+      if (!(await saveUserPrices(collectionItem.item_id, userId, result.userPrices))) {
+        toast({ title: "Carrinho adicionado", description: "Não foi possível registrar seu palpite ou valor pago." });
+      }
 
       // Get the item_id from the collection item
       const itemId = collectionItem.item_id;
@@ -2544,6 +2548,7 @@ export const ScannerView = () => {
           originalImage={capturedImage || undefined}
           onAdjustPhoto={(index, image) => setAnalysisResults((previous) => previous.map((result, i) => i === index ? { ...result, croppedImage: image, photoAdjusted: true } : result))}
           onRarityContextChange={(index, context) => setAnalysisResults((previous) => previous.map((result, i) => i === index ? { ...result, userContext: context } : result))}
+          onUserPricesChange={(index, prices) => setAnalysisResults((previous) => previous.map((result, i) => i === index ? { ...result, userPrices: prices } : result))}
           onAddToCollection={handleAddToCollection}
           onSkip={handleSkipItem}
           onComplete={handleComplete}

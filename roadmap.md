@@ -56,3 +56,4 @@
 - [x] Enviar push de confirmação e evolução de pedidos para comprador e lojista pelo emissor existente, com deduplicação e recuperação de falhas; dois avisos reais de compra/venda do pedido pago aceitos pelo provedor e registrados como enviados, sem alterar envio, endereço ou pagamento; recebimento físico no aparelho depende de permissão.
 - [x] Guardar publicações sem internet e enviá-las ao voltar a rede, com cartão "Aguardando conexão" no feed; seis testes e conferência no app sem publicar nada real. Outras ações (curtir, comentar, anunciar) ainda exigem conexão.
 - [x] Publicar automaticamente no feed cada carrinho adicionado à coleção e retirar o botão "Adicionar e Publicar"; testes aprovados, sem adicionar carrinho real na conferência.
+- [x] Liberar palpite e valor pago no card da captura antes de adicionar; valores são registrados ao adicionar à coleção. Teste do card aprovado, sem captura real na conferência.

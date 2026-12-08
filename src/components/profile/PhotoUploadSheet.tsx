@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { addToCollection } from "@/lib/database";
+import { addToCollection, saveUserPrices } from "@/lib/database";
 import { storeCollectionPhotos } from "@/lib/collectionPhoto";
 import { runBatchPool } from "@/lib/batchPool";
 import { imageUploadAccept, readUploadDataUrl } from "@/lib/heicUpload";
@@ -571,6 +571,9 @@ export const PhotoUploadSheet = ({
         estimated_value_min: result.marketValue?.min || null,
         estimated_value_max: result.marketValue?.max || null,
       }, photos.imageUrl, photos.originalUrl);
+      if (!(await saveUserPrices(item.item_id, userId, result.userPrices))) {
+        toast({ title: "Carrinho adicionado", description: "Não foi possível registrar seu palpite ou valor pago." });
+      }
       return item.item_id;
     });
   };
@@ -826,6 +829,7 @@ export const PhotoUploadSheet = ({
                   return updated;
                 });
               }}
+              onUserPricesChange={(index, prices) => setConsolidatedResults((previous) => previous.map((result, i) => i === index ? { ...result, userPrices: prices } : result))}
               onAddToCollection={handleAddToCollectionSingle}
               onSkip={handleSkipSingle}
               onComplete={handleComplete}
