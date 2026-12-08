@@ -116,13 +116,13 @@ describe("fila de publicações sem internet", () => {
     expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ image_url: "https://cdn/listing.jpg" }));
   });
 
-  it("um carrinho adicionado à coleção é publicado no feed automaticamente, ligado ao item", async () => {
+  it("um carrinho da coleção é publicado com a legenda escolhida, ligado ao item", async () => {
     resetPostOutboxForTests(deviceStorage());
-    const post = publishCollectionItem({ userId: "collector", collectionItemId: "garage-item", imageUrl: "https://cdn/car.jpg", itemTitle: "Porsche 911" });
+    const post = publishCollectionItem({ userId: "collector", collectionItemId: "garage-item", imageUrl: "https://cdn/car.jpg", itemTitle: "Porsche 911", caption: "Achado do dia" });
     await settle();
-    expect(post?.automatic).toBe(true);
+    expect(post?.caption).toBe("Achado do dia");
     expect(mocks.insert).toHaveBeenCalledTimes(1);
-    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ user_id: "collector", collection_item_id: "garage-item", image_url: "https://cdn/car.jpg" }));
+    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ user_id: "collector", collection_item_id: "garage-item", image_url: "https://cdn/car.jpg", caption: "Achado do dia" }));
   });
 
   it("um carrinho sem foto entra na coleção sem gerar publicação", async () => {

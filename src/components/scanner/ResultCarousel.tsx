@@ -638,7 +638,6 @@ export const ResultCarousel = ({
                     <SkipForward className="h-4 w-4" />
                   </Button>
                 </div>
-                <p className="text-center text-xs text-muted-foreground">Entra na sua garagem e é publicado no feed automaticamente.</p>
               </>
             )}
           </div>

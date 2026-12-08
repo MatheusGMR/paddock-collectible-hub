@@ -14,8 +14,6 @@ export interface PendingPost {
   caption?: string;
   collectionItemId?: string;
   itemTitle?: string;
-  /** Sent without the collector asking for a post (a car added to the garage). */
-  automatic?: boolean;
   createdAt: number;
   mediaUrl?: string;
   status: "pending" | "failed";
@@ -200,8 +198,8 @@ export function enqueuePost(input: Omit<PendingPost, "id" | "createdAt" | "statu
   return post;
 }
 
-/** Every car added to a garage is shared with the network, with no extra step. */
-export function publishCollectionItem(item: { userId: string; collectionItemId: string; imageUrl?: string | null; itemTitle?: string }) {
+/** Share a car that is already saved in the garage, using its stored photo. */
+export function publishCollectionItem(item: { userId: string; collectionItemId: string; imageUrl?: string | null; itemTitle?: string; caption?: string }) {
   if (!item.imageUrl) return undefined;
   return enqueuePost({
     userId: item.userId,
@@ -209,7 +207,7 @@ export function publishCollectionItem(item: { userId: string; collectionItemId: 
     media: item.imageUrl,
     collectionItemId: item.collectionItemId,
     itemTitle: item.itemTitle,
-    automatic: true,
+    caption: item.caption,
   });
 }
 

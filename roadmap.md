@@ -57,3 +57,4 @@
 - [x] Guardar publicações sem internet e enviá-las ao voltar a rede, com cartão "Aguardando conexão" no feed; seis testes e conferência no app sem publicar nada real. Outras ações (curtir, comentar, anunciar) ainda exigem conexão.
 - [x] Publicar automaticamente no feed cada carrinho adicionado à coleção e retirar o botão "Adicionar e Publicar"; testes aprovados, sem adicionar carrinho real na conferência.
 - [x] Liberar palpite e valor pago no card da captura antes de adicionar; valores são registrados ao adicionar à coleção. Teste do card aprovado, sem captura real na conferência.
+- [x] Perguntar se quer publicar ao adicionar à coleção, com legenda e prévia do post (substitui a publicação automática); testes aprovados, prévia não conferida na tela por falta de captura real.

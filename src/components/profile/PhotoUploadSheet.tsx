@@ -11,6 +11,8 @@ import { storeCollectionPhotos } from "@/lib/collectionPhoto";
 import { runBatchPool } from "@/lib/batchPool";
 import { imageUploadAccept, readUploadDataUrl } from "@/lib/heicUpload";
 import { useBackgroundCollectionSave } from "@/hooks/useBackgroundCollectionSave";
+import { usePostPrompt } from "@/hooks/usePostPrompt";
+import { publishCollectionItem } from "@/lib/postOutbox";
 import { LoadingFacts } from "@/components/scanner/LoadingFacts";
 import { useNavigate } from "react-router-dom";
 import {
@@ -58,6 +60,7 @@ export const PhotoUploadSheet = ({
   const navigate = useNavigate();
 
   const { hasPendingResults, pendingResults, saveResults, clearResults } = useBatchPersistence();
+  const { askToPost, postPrompt } = usePostPrompt();
   const saveInBackground = useBackgroundCollectionSave({
     results: consolidatedResults,
     userId: user?.id,
@@ -547,6 +550,9 @@ export const PhotoUploadSheet = ({
     const original = (mediaItem?.isVideo ? undefined : mediaItem?.base64) || result.originalImage;
     const imageToSave = result.croppedImage || original;
     const userId = user.id;
+    const itemTitle = `${result.realCar.brand} ${result.realCar.model}`.trim();
+    // Ask now, while the car is saved in the background; publish once it exists.
+    const postDecision = askToPost(imageToSave, itemTitle);
     return saveInBackground(result, async () => {
       const photos = await storeCollectionPhotos(userId, imageToSave, original);
       const item = await addToCollection(userId, {
@@ -571,6 +577,9 @@ export const PhotoUploadSheet = ({
         estimated_value_min: result.marketValue?.min || null,
         estimated_value_max: result.marketValue?.max || null,
       }, photos.imageUrl, photos.originalUrl);
+      void postDecision.then((decision) => {
+        if (decision) publishCollectionItem({ userId, collectionItemId: item.id, imageUrl: photos.imageUrl, itemTitle, caption: decision.caption });
+      });
       if (!(await saveUserPrices(item.item_id, userId, result.userPrices))) {
         toast({ title: "Carrinho adicionado", description: "Não foi possível registrar seu palpite ou valor pago." });
       }
@@ -840,6 +849,7 @@ export const PhotoUploadSheet = ({
           )}
         </div>
       </SheetContent>
+      {postPrompt}
     </Sheet>
   );
 };

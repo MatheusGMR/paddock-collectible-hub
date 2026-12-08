@@ -33,6 +33,8 @@ import { useNativeCameraPreview } from "@/hooks/useNativeCameraPreview";
 import { useQueuedCapture } from "@/hooks/useQueuedCapture";
 import { useScannerPersistence } from "@/hooks/useScannerPersistence";
 import { useBackgroundCollectionSave } from "@/hooks/useBackgroundCollectionSave";
+import { usePostPrompt } from "@/hooks/usePostPrompt";
+import { publishCollectionItem } from "@/lib/postOutbox";
 import { useObjectDetection } from "@/hooks/useObjectDetection";
 import { DetectionIndicator } from "@/components/scanner/DetectionIndicator";
 import { DetectionOverlay } from "@/components/scanner/DetectionOverlay";
@@ -422,6 +424,7 @@ export const ScannerView = () => {
   const detectedTypeRef = useRef(detectedType);
   const addedIndicesRef = useRef(addedIndices);
   const skippedIndicesRef = useRef(skippedIndices);
+  const { askToPost, postPrompt } = usePostPrompt();
   const saveInBackground = useBackgroundCollectionSave({
     results: analysisResults,
     userId: user?.id,
@@ -2076,6 +2079,9 @@ export const ScannerView = () => {
       : (result.croppedImage || capturedImage);
     const originalImage = capturedImage || undefined;
     const userId = user.id;
+    const itemTitle = `${result.realCar.brand} ${result.realCar.model}`.trim();
+    // Ask now, while the car is saved in the background; publish once it exists.
+    const postDecision = askToPost(imageToSave || undefined, itemTitle);
     return saveInBackground(result, async () => {
       const photos = await storeCollectionPhotos(userId, imageToSave || undefined, originalImage);
 
@@ -2108,6 +2114,9 @@ export const ScannerView = () => {
         result.userContext
       );
 
+      void postDecision.then((decision) => {
+        if (decision) publishCollectionItem({ userId, collectionItemId: collectionItem.id, imageUrl: photos.imageUrl, itemTitle, caption: decision.caption });
+      });
       await updateSavedRarity(collectionItem.id, result.userContext);
       if (!(await saveUserPrices(collectionItem.item_id, userId, result.userPrices))) {
         toast({ title: "Carrinho adicionado", description: "Não foi possível registrar seu palpite ou valor pago." });
@@ -2679,6 +2688,7 @@ export const ScannerView = () => {
         open={showBatchUpload}
         onOpenChange={setShowBatchUpload}
       />
+      {postPrompt}
     </div>, document.body
   );
 };
