@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import { Plus, ChevronLeft, ChevronRight, Loader2, CheckCircle2, SkipForward, AlertTriangle, Car, Package, History, ChevronDown, ChevronUp, Send, Sparkles } from "lucide-react";
+import { Plus, ChevronLeft, ChevronRight, Loader2, CheckCircle2, SkipForward, AlertTriangle, Car, Package, History, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -53,7 +53,6 @@ interface ResultCarouselProps {
   onAdjustPhoto: (index: number, image: string) => void;
   onRarityContextChange: (index: number, context: RarityContext) => void;
   onAddToCollection: (index: number) => Promise<string | void>; // Returns itemId on success
-  onAddAndPost: (index: number) => Promise<void>;
   onSkip: (index: number) => void;
   onComplete: () => void;
   onScanAgain: () => void;
@@ -214,7 +213,6 @@ export const ResultCarousel = ({
   onAdjustPhoto,
   onRarityContextChange,
   onAddToCollection,
-  onAddAndPost,
   onSkip,
   onComplete,
   onScanAgain,
@@ -225,7 +223,6 @@ export const ResultCarousel = ({
 }: ResultCarouselProps) => {
   const { t } = useLanguage();
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [postingIndex, setPostingIndex] = useState<number | null>(null);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [photoEditorIndex, setPhotoEditorIndex] = useState<number | null>(null);
   const [breakdownResult, setBreakdownResult] = useState<AnalysisResult | null>(null);
@@ -254,20 +251,8 @@ export const ResultCarousel = ({
   }, [resultWithOriginalIndices.length]);
 
   const handleAdd = (originalIndex: number) => {
-    if (postingIndex !== null) return;
     void onAddToCollection(originalIndex);
     setSelectedIndex(previous => Math.min(previous, Math.max(0, resultWithOriginalIndices.length - 2)));
-  };
-
-  const handlePost = async (originalIndex: number) => {
-    if (postingIndex !== null) return;
-    setPostingIndex(originalIndex);
-    try {
-      await onAddAndPost(originalIndex);
-      setSelectedIndex(previous => Math.min(previous, Math.max(0, resultWithOriginalIndices.length - 2)));
-    } finally {
-      setPostingIndex(null);
-    }
   };
 
   const handleSkip = (originalIndex: number) => {
@@ -290,8 +275,8 @@ export const ResultCarousel = ({
   };
 
   useEffect(() => {
-    if (allProcessed && results.length > 0 && postingIndex === null) onScanAgain();
-  }, [allProcessed, results.length, postingIndex, onScanAgain]);
+    if (allProcessed && results.length > 0) onScanAgain();
+  }, [allProcessed, results.length, onScanAgain]);
 
   if (allProcessed) return null;
 
@@ -622,7 +607,6 @@ export const ResultCarousel = ({
                 </Button>
                 <Button
                   onClick={() => handleAdd(originalIndex)}
-                    disabled={postingIndex !== null}
                   className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   <Plus className="h-4 w-4 mr-2" />
@@ -634,9 +618,7 @@ export const ResultCarousel = ({
                 <div className="flex gap-3">
                   <Button
                     onClick={() => handleAdd(originalIndex)}
-                    disabled={postingIndex !== null}
-                    className="flex-1 border-border text-foreground hover:bg-muted"
-                    variant="outline"
+                    className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     {t.scanner.addToCollection}
@@ -650,18 +632,7 @@ export const ResultCarousel = ({
                     <SkipForward className="h-4 w-4" />
                   </Button>
                 </div>
-                <Button
-                  onClick={() => handlePost(originalIndex)}
-                  disabled={postingIndex !== null}
-                  className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                  {postingIndex === originalIndex ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4 mr-2" />
-                  )}
-                  Adicionar e Publicar
-                </Button>
+                <p className="text-center text-xs text-muted-foreground">Entra na sua garagem e é publicado no feed automaticamente.</p>
               </>
             )}
           </div>

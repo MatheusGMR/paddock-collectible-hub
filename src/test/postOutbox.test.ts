@@ -10,7 +10,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 import {
-  enqueuePost, flushPostOutbox, getPendingPosts, onPostPublished, resetPostOutboxForTests,
+  enqueuePost, flushPostOutbox, getPendingPosts, onPostPublished, publishCollectionItem, resetPostOutboxForTests,
   type OutboxStorage, type PendingPost,
 } from "@/lib/postOutbox";
 
@@ -114,5 +114,21 @@ describe("fila de publicações sem internet", () => {
     await settle();
     expect(mocks.upload).not.toHaveBeenCalled();
     expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ image_url: "https://cdn/listing.jpg" }));
+  });
+
+  it("um carrinho adicionado à coleção é publicado no feed automaticamente, ligado ao item", async () => {
+    resetPostOutboxForTests(deviceStorage());
+    const post = publishCollectionItem({ userId: "collector", collectionItemId: "garage-item", imageUrl: "https://cdn/car.jpg", itemTitle: "Porsche 911" });
+    await settle();
+    expect(post?.automatic).toBe(true);
+    expect(mocks.insert).toHaveBeenCalledTimes(1);
+    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ user_id: "collector", collection_item_id: "garage-item", image_url: "https://cdn/car.jpg" }));
+  });
+
+  it("um carrinho sem foto entra na coleção sem gerar publicação", async () => {
+    resetPostOutboxForTests(deviceStorage());
+    expect(publishCollectionItem({ userId: "collector", collectionItemId: "garage-item", imageUrl: null })).toBeUndefined();
+    await settle();
+    expect(mocks.insert).not.toHaveBeenCalled();
   });
 });

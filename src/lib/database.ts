@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { publishCollectionItem } from "@/lib/postOutbox";
 import { PriceIndexBreakdown } from "./priceIndex";
 import { Json } from "@/integrations/supabase/types";
 import { RarityContext } from "@/lib/rarityContext";
@@ -384,6 +385,14 @@ export const addToCollection = async (
     .single();
 
   if (collectionError) throw collectionError;
+
+  // Adding to the garage shares the car with the network automatically.
+  publishCollectionItem({
+    userId,
+    collectionItemId: collectionItem.id,
+    imageUrl: collectionItem.image_url,
+    itemTitle: `${item.real_car_brand} ${item.real_car_model}`.trim(),
+  });
 
   return { 
     ...collectionItem, 

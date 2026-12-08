@@ -14,6 +14,7 @@ export function PostOutboxSync() {
   useEffect(() => onPostPublished((post) => {
     void queryClient.invalidateQueries({ queryKey: ["feed-posts"] });
     void queryClient.invalidateQueries({ queryKey: ["own-profile", post.userId] });
+    if (post.automatic) return;
     toast({ title: "Post publicado!", description: post.itemTitle ? `${post.itemTitle} já está no feed.` : "Seu post já está no feed." });
   }), [queryClient]);
 

@@ -14,6 +14,8 @@ export interface PendingPost {
   caption?: string;
   collectionItemId?: string;
   itemTitle?: string;
+  /** Sent without the collector asking for a post (a car added to the garage). */
+  automatic?: boolean;
   createdAt: number;
   mediaUrl?: string;
   status: "pending" | "failed";
@@ -196,6 +198,19 @@ export function enqueuePost(input: Omit<PendingPost, "id" | "createdAt" | "statu
   void persist(target => target.put(post));
   void flushPostOutbox();
   return post;
+}
+
+/** Every car added to a garage is shared with the network, with no extra step. */
+export function publishCollectionItem(item: { userId: string; collectionItemId: string; imageUrl?: string | null; itemTitle?: string }) {
+  if (!item.imageUrl) return undefined;
+  return enqueuePost({
+    userId: item.userId,
+    kind: "image",
+    media: item.imageUrl,
+    collectionItemId: item.collectionItemId,
+    itemTitle: item.itemTitle,
+    automatic: true,
+  });
 }
 
 export function retryPendingPost(id: string) {

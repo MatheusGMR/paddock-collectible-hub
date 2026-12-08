@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { readScannerViewport } from "@/lib/scannerViewport";
 import { X, RotateCcw, Camera as CameraIcon, SwitchCamera, Loader2, ImageIcon } from "lucide-react";
 import { PhotoUploadSheet } from "@/components/profile/PhotoUploadSheet";
-import { CreatePostDialog } from "@/components/posts/CreatePostDialog";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -368,10 +367,6 @@ export const ScannerView = () => {
     if (useCameraPreview) void cameraPreview.setZoom(zoomLevel);
   }, [zoomLevel, useCameraPreview, cameraPreview.setZoom]);
   // Post dialog state for "Add & Post" flow
-  const [showPostDialog, setShowPostDialog] = useState(false);
-  const [postImageBase64, setPostImageBase64] = useState<string | undefined>();
-  const [postItemTitle, setPostItemTitle] = useState<string | undefined>();
-  const [postCollectionItemId, setPostCollectionItemId] = useState<string | undefined>();
   
   // Restore pending results from localStorage on mount — only if valid
   useEffect(() => {
@@ -2129,25 +2124,6 @@ export const ScannerView = () => {
     });
   };
 
-  // "Add & Post" handler: adds to collection then opens post dialog
-  const handleAddAndPost = async (index: number) => {
-    if (addedIndices.has(index)) return;
-    const result = analysisResults[index];
-    if (!result) return;
-    const imageToSave = result.photoAdjusted ? result.croppedImage : analysisResults.length === 1
-      ? (capturedImage || result.croppedImage)
-      : (result.croppedImage || capturedImage);
-    const itemId = await handleAddToCollection(index);
-    if (!itemId || closingRef.current) return;
-    trackInteraction("add_and_post", "add_and_post_button", {
-      brand: result.realCar.brand,
-      model: result.realCar.model,
-    });
-    setPostImageBase64(imageToSave || undefined);
-    setPostItemTitle(`${result.realCar.brand} ${result.realCar.model}`);
-    setShowPostDialog(true);
-  };
-
   const handleSkipItem = (index: number) => {
     setSkippedIndices(prev => new Set(prev).add(index));
   };
@@ -2569,7 +2545,6 @@ export const ScannerView = () => {
           onAdjustPhoto={(index, image) => setAnalysisResults((previous) => previous.map((result, i) => i === index ? { ...result, croppedImage: image, photoAdjusted: true } : result))}
           onRarityContextChange={(index, context) => setAnalysisResults((previous) => previous.map((result, i) => i === index ? { ...result, userContext: context } : result))}
           onAddToCollection={handleAddToCollection}
-          onAddAndPost={handleAddAndPost}
           onSkip={handleSkipItem}
           onComplete={handleComplete}
           onScanAgain={resetScan}
@@ -2698,15 +2673,6 @@ export const ScannerView = () => {
       <PhotoUploadSheet
         open={showBatchUpload}
         onOpenChange={setShowBatchUpload}
-      />
-
-      {/* Post dialog for "Add & Post" flow */}
-      <CreatePostDialog
-        open={showPostDialog}
-        onOpenChange={setShowPostDialog}
-        imageBase64={postImageBase64}
-        itemTitle={postItemTitle}
-        collectionItemId={postCollectionItemId}
       />
     </div>, document.body
   );
