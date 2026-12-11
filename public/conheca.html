@@ -54,6 +54,25 @@ section{position:relative}
 .ghost{font-size:14px;font-weight:500;text-decoration:none;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(14,17,23,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .hero h1{max-width:14ch;margin-top:16px}
 .hero .lead{margin-top:20px}
+/* fabricantes de referência do scanner */
+.scanner-brands{padding:28px 0;border-bottom:1px solid var(--line)}
+.brands-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.brands-heading p{font-size:13px;color:var(--muted)}
+.brands-heading strong{color:var(--text);font-weight:500}
+.brands-toggle{font:inherit;font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;flex:none}
+.brands-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.brands-window{overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent)}
+.brands-track{display:flex;width:max-content;animation:brands-drift 65s linear infinite}
+.brands-list{display:flex;align-items:center;gap:10px;list-style:none;padding-right:10px}
+.brands-list li{white-space:nowrap;padding:9px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:13px;font-weight:500;color:var(--text)}
+.scanner-brands[data-paused="true"] .brands-track{animation-play-state:paused}
+.brands-window:hover .brands-track{animation-play-state:paused}
+.brands-note{font-size:11px;color:var(--muted);margin-top:12px}
+.no-js .brands-track{animation:none}
+.no-js .brands-window{overflow-x:auto;scrollbar-width:none;mask-image:none}
+.no-js .brands-toggle{display:none}
+@keyframes brands-drift{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.brands-track{animation:none}.brands-window{overflow-x:auto;scrollbar-width:none;mask-image:none}.brands-window::-webkit-scrollbar{display:none}.brands-toggle{display:none}.brands-list[aria-hidden="true"]{display:none}}
 /* botões */
 .cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:32px}
 .btn{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0 22px;border-radius:14px;font-weight:600;font-size:16px;text-decoration:none;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);transition:transform .2s ease,background .2s ease}
@@ -155,6 +174,24 @@ footer{border-top:1px solid var(--line);padding:32px 24px calc(32px + env(safe-a
       <p class="lead">Aponte a câmera. Em segundos, você sabe o que tem, de onde veio, quão raro é e quanto vale.</p>
     </div>
     <div class="cta rv" style="--d:200ms" data-loc="hero"><a class="btn primary" href="/instalar">Instalar o Paddock</a></div>
+  </div>
+</section>
+
+<!-- Marcas do scanner: catálogo de referência ativo -->
+<section class="scanner-brands" aria-label="Marcas de referência do scanner">
+  <div class="wrap">
+    <div class="brands-heading">
+      <p><strong>22 marcas de miniaturas.</strong> Uma paixão em comum.</p>
+      <button class="brands-toggle" type="button" aria-label="Pausar animação das marcas" aria-pressed="false">Pausar</button>
+    </div>
+    <div class="brands-window">
+      <div class="brands-track">
+        <ul class="brands-list">
+          <li>Hot Wheels</li><li>Matchbox</li><li>Mini GT</li><li>Tomica</li><li>Majorette</li><li>Greenlight</li><li>M2 Machines</li><li>Auto World</li><li>Johnny Lightning</li><li>Inno64</li><li>Tarmac Works</li><li>Pop Race</li><li>Kyosho</li><li>Minichamps</li><li>Schuco</li><li>Maisto</li><li>Bburago</li><li>Welly</li><li>Jada Toys</li><li>Siku</li><li>BR Classics</li><li>California Minis</li>
+        </ul>
+      </div>
+    </div>
+    <p class="brands-note">Fabricantes no catálogo de referência do scanner. A identificação depende das fotos e dos detalhes de cada peça.</p>
   </div>
 </section>
 
@@ -270,6 +307,22 @@ footer{border-top:1px solid var(--line);padding:32px 24px calc(32px + env(safe-a
   var root = document.documentElement;
   root.classList.remove("no-js");
   root.classList.add(isMobile ? "is-mobile" : "is-desktop");
+
+  var brands = document.querySelector(".scanner-brands");
+  if (brands) {
+    var list = brands.querySelector(".brands-list");
+    var copy = list.cloneNode(true);
+    copy.setAttribute("aria-hidden", "true");
+    brands.querySelector(".brands-track").appendChild(copy);
+    var toggle = brands.querySelector(".brands-toggle");
+    toggle.addEventListener("click", function(){
+      var paused = brands.getAttribute("data-paused") !== "true";
+      brands.setAttribute("data-paused", String(paused));
+      toggle.setAttribute("aria-pressed", String(paused));
+      toggle.setAttribute("aria-label", paused ? "Retomar animação das marcas" : "Pausar animação das marcas");
+      toggle.textContent = paused ? "Retomar" : "Pausar";
+    });
+  }
 
   var qs = location.search || "";
   function withQs(u){ if (!qs) return u; return u + (u.indexOf("?") > -1 ? "&" + qs.slice(1) : qs); }

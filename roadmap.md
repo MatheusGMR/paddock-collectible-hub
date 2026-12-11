@@ -1,3 +1,4 @@
+- [x] Conferir as 22 marcas ativas do scanner e mostrar faixa compacta alternando na apresentação; movimento, pausa, retomada e movimento reduzido verificados em 393 e 1280 px sem transbordamento.
 - [x] Refinar primeiro acesso: preenchimento automático, tentativas seguras e movimento reduzido; cadastro até loja e retorno ao anúncio verificados no celular e computador.
 - [x] Refinar revisão da captura: expansão acessível e ações de garagem/publicação claras, preservando fila; testes de captura e salvamento aprovados.
 - [x] Refinar anúncio com galeria 4:3, abertura antecipada, controles de fotos e confirmação de entrega; testes de endereço aprovados, sem cobrança.
