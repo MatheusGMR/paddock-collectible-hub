@@ -83,6 +83,16 @@ function areDuplicates(a: NewsArticle, b: NewsArticle): boolean {
 }
 
 // Remove duplicate articles, keeping Portuguese version when available
+// O feed só mostra notícias dos últimos 7 dias; sem data de publicação, vale a data em que foi coletada.
+export const NEWS_MAX_AGE_DAYS = 7;
+const newsCutoff = (now = Date.now()) => new Date(now - NEWS_MAX_AGE_DAYS * 864e5).toISOString();
+export const recentNewsFilter = (now = Date.now()) =>
+  `published_at.gte.${newsCutoff(now)},and(published_at.is.null,fetched_at.gte.${newsCutoff(now)})`;
+export const isRecentNews = (article: { published_at?: string | null; fetched_at?: string | null }, now = Date.now()) => {
+  const date = article.published_at || article.fetched_at;
+  return Boolean(date) && new Date(date as string).getTime() >= now - NEWS_MAX_AGE_DAYS * 864e5;
+};
+
 export function deduplicateArticles(articles: NewsArticle[]): NewsArticle[] {
   const seen: NewsArticle[] = [];
   
@@ -121,6 +131,7 @@ export async function getNewsArticles(options: {
     let ptQuery = supabase
       .from('news_articles')
       .select(NEWS_LIST_COLUMNS)
+      .or(recentNewsFilter())
       .eq('category', category)
       .eq('language', 'pt')
       .not('image_url', 'is', null)
@@ -136,6 +147,7 @@ export async function getNewsArticles(options: {
     let enQuery = supabase
       .from('news_articles')
       .select(NEWS_LIST_COLUMNS)
+      .or(recentNewsFilter())
       .eq('category', category)
       .eq('language', 'en')
       .not('image_url', 'is', null)
@@ -193,6 +205,7 @@ export async function getNewsArticles(options: {
     const ptQuery = supabase
       .from('news_articles')
       .select(NEWS_LIST_COLUMNS)
+      .or(recentNewsFilter())
       .eq('category', cat)
       .eq('language', 'pt')
       .not('image_url', 'is', null)
@@ -204,6 +217,7 @@ export async function getNewsArticles(options: {
     const enQuery = supabase
       .from('news_articles')
       .select(NEWS_LIST_COLUMNS)
+      .or(recentNewsFilter())
       .eq('category', cat)
       .eq('language', 'en')
       .not('image_url', 'is', null)
@@ -273,6 +287,7 @@ export async function getFeaturedArticles(limit = 3): Promise<NewsArticle[]> {
   const { data, error } = await supabase
     .from('news_articles')
     .select(NEWS_LIST_COLUMNS)
+      .or(recentNewsFilter())
     .eq('is_featured', true)
     .order('published_at', { ascending: false })
     .limit(limit);
@@ -283,6 +298,7 @@ export async function getFeaturedArticles(limit = 3): Promise<NewsArticle[]> {
     const fallback = await supabase
       .from('news_articles')
       .select(NEWS_LIST_COLUMNS)
+      .or(recentNewsFilter())
       .order('published_at', { ascending: false, nullsFirst: false })
       .limit(limit);
     
@@ -294,6 +310,7 @@ export async function getFeaturedArticles(limit = 3): Promise<NewsArticle[]> {
     const fallback = await supabase
       .from('news_articles')
       .select(NEWS_LIST_COLUMNS)
+      .or(recentNewsFilter())
       .order('published_at', { ascending: false, nullsFirst: false })
       .limit(limit);
     
@@ -320,6 +337,7 @@ export async function getUserNewsPreferences(userId: string): Promise<NewsPrefer
   const { data, error } = await supabase
     .from('user_news_preferences')
     .select(NEWS_LIST_COLUMNS)
+      .or(recentNewsFilter())
     .eq('user_id', userId)
     .single();
   
@@ -361,6 +379,7 @@ export async function getNewsSources(): Promise<NewsSource[]> {
   const { data, error } = await supabase
     .from('news_sources')
     .select(NEWS_LIST_COLUMNS)
+      .or(recentNewsFilter())
     .eq('is_active', true)
     .order('name');
   
