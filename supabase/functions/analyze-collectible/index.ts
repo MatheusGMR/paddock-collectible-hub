@@ -125,6 +125,22 @@ interface LearnedPattern { pattern_type: string; trigger_condition: string; corr
 interface RAGCorrection { original_brand: string; original_model: string; original_manufacturer: string; corrected_brand: string; corrected_model: string; corrected_manufacturer: string; visual_cues: string; }
 
 // deno-lint-ignore no-explicit-any
+interface CatalogEntry { manufacturer: string; typical_scales: string[] | null; lines: string[] | null; visual_cues: string | null; }
+let catalogCache: { at: number; text: string } | null = null;
+// Catálogo de referência de fabricantes: muda no máximo uma vez por semana, então fica em memória.
+// deno-lint-ignore no-explicit-any
+async function getCatalogText(sb: any): Promise<string> {
+  if (catalogCache && Date.now() - catalogCache.at < 30 * 60 * 1000) return catalogCache.text;
+  try {
+    const { data } = await sb.from("scanner_reference_catalog").select("manufacturer, typical_scales, lines, visual_cues").eq("is_active", true).order("manufacturer");
+    const text = ((data as CatalogEntry[] | null) || []).map((c) =>
+      `- ${c.manufacturer}${c.typical_scales?.length ? ` (${c.typical_scales.join(", ")})` : ""}${c.lines?.length ? ` — linhas: ${c.lines.slice(0, 6).join(", ")}` : ""}${c.visual_cues ? `. ${c.visual_cues}` : ""}`).join("\n");
+    catalogCache = { at: Date.now(), text };
+    return text;
+  } catch { return catalogCache?.text || ""; }
+}
+
+// deno-lint-ignore no-explicit-any
 async function getMLEnhancements(sb: any): Promise<{ variant: PromptVariant | null; patterns: LearnedPattern[]; corrections: RAGCorrection[]; }> {
   const safeRpc = async <T>(promise: Promise<{ data: T | null }>): Promise<T | null> => {
     try { return (await promise).data; } catch { return null; }
@@ -132,8 +148,8 @@ async function getMLEnhancements(sb: any): Promise<{ variant: PromptVariant | nu
   try {
     const [variantData, patternsData, correctionsData] = await Promise.all([
       safeRpc(sb.rpc('select_prompt_variant')),
-      safeRpc(sb.rpc('get_active_patterns', { p_limit: 3 })),
-      safeRpc(sb.rpc('get_relevant_corrections', { p_limit: 3 }))
+      safeRpc(sb.rpc('get_active_patterns', { p_limit: 6 })),
+      safeRpc(sb.rpc('get_relevant_corrections', { p_limit: 6 }))
     ]);
     return {
       variant: (variantData as PromptVariant[] | null)?.[0] || null,
@@ -146,13 +162,15 @@ async function getMLEnhancements(sb: any): Promise<{ variant: PromptVariant | nu
   }
 }
 
-function buildDynamicPrompt(basePrompt: string, variant: PromptVariant | null, patterns: LearnedPattern[], corrections: RAGCorrection[]): string {
+function buildDynamicPrompt(basePrompt: string, variant: PromptVariant | null, patterns: LearnedPattern[], corrections: RAGCorrection[], catalog = "", extraLessons: string[] = []): string {
   let p = basePrompt;
+  if (catalog) p += `\n\n📚 FABRICANTES DE REFERÊNCIA (use as pistas visuais para decidir o fabricante; se nenhum combinar, informe o que estiver gravado na base ou cartela):\n${catalog}`;
+  if (extraLessons.length > 0) p += `\n\n🧪 LIÇÕES EM TESTE:\n${extraLessons.map(x => `- ${x}`).join('\n')}`;
   if (variant?.prompt_snippet) p += `\n\n🔬 MELHORIA:\n${variant.prompt_snippet}`;
   if (patterns.length > 0) p += `\n\n📊 PADRÕES:\n${patterns.map(x => `- ${x.correction_prompt}`).join('\n')}`;
   if (corrections.length > 0) {
     const ex = corrections.filter(c => c.original_manufacturer && c.corrected_manufacturer)
-      .map(c => `- "${c.original_manufacturer}" → "${c.corrected_manufacturer}"${c.visual_cues ? ` (${c.visual_cues})` : ''}`).slice(0, 3).join('\n');
+      .map(c => `- "${c.original_manufacturer}" → "${c.corrected_manufacturer}"${c.visual_cues ? ` (${c.visual_cues})` : ''}`).slice(0, 6).join('\n');
     if (ex) p += `\n\n🎯 CORREÇÕES:\n${ex}`;
   }
   return p;
@@ -163,7 +181,7 @@ function recordABResult(sb: any, variantId: string, itemId: string | null, userI
   // Fire-and-forget
   sb.rpc('record_ab_result', {
     p_variant_id: variantId, p_item_id: itemId, p_user_id: userId,
-    p_was_successful: true, p_response_time_ms: responseTimeMs, p_model_used: model
+    p_was_successful: null, p_response_time_ms: responseTimeMs, p_model_used: model
   }).then(null, (e: unknown) => console.error("[ML] AB error:", e));
 }
 
@@ -173,7 +191,7 @@ serve(async (req) => {
   const startTime = Date.now();
 
   try {
-    const { imageBase64, skipML, countOnly, vehicleCount, detectedVehicles, skipVehicleDetectionValidation, skipFallback } = await req.json();
+    const { imageBase64, skipML, countOnly, vehicleCount, detectedVehicles, skipVehicleDetectionValidation, skipFallback, evalLessons } = await req.json();
     if (!imageBase64) return new Response(JSON.stringify({ error: "Image required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
@@ -267,9 +285,16 @@ Conte CADA carro separado individualmente. Máximo 10.`;
       ? Promise.resolve({ variant: null, patterns: [], corrections: [] })
       : getMLEnhancements(sb);
 
-    const [uid, { variant, patterns, corrections }] = await Promise.all([authPromise, mlPromise]);
+    // Prova de segurança da rotina de aprendizado: só o sistema pode testar lições candidatas.
+    const evalSecret = Deno.env.get("LOVABLE_CRON_SECRET");
+    const evalMode = Boolean(evalSecret) && req.headers.get("x-scanner-eval") === evalSecret && Array.isArray(evalLessons);
+    const testLessons: string[] = evalMode ? evalLessons.filter((x: unknown) => typeof x === "string").slice(0, 5).map((x: string) => x.slice(0, 400)) : [];
 
-    const dynamicPrompt = buildDynamicPrompt(BASE_PROMPT, variant, patterns, corrections);
+    const [uid, ml, catalogText] = await Promise.all([authPromise, mlPromise, getCatalogText(sb)]);
+    const { patterns, corrections } = ml;
+    const variant = evalMode ? null : ml.variant; // a prova mede só o efeito da lição
+
+    const dynamicPrompt = buildDynamicPrompt(BASE_PROMPT, variant, patterns, corrections, catalogText, testLessons);
 
     const isVid = imageBase64.startsWith("data:video/");
 
@@ -479,7 +504,8 @@ Conte CADA carro separado individualmente. Máximo 10.`;
 
     // Fire-and-forget A/B recording
     const responseTime = Date.now() - startTime;
-    if (variant?.variant_id) {
+    // Só leituras de um colecionador identificado podem ser avaliadas depois pela ação dele.
+    if (variant?.variant_id && uid && !evalMode) {
       // deno-lint-ignore no-explicit-any
       const firstItemId = (result as any)?.items?.[0]?.id || null;
       recordABResult(sb, variant.variant_id, firstItemId, uid, responseTime, PRIMARY_MODEL);

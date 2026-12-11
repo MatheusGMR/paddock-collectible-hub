@@ -126,7 +126,7 @@ export const SellerClientes = ({ customers, loading }: SellerClientesProps) => {
                           >
                             <div className="flex items-center gap-3">
                               {p.listing_image && (
-                                <img
+                                <img loading="lazy" decoding="async"
                                   src={p.listing_image}
                                   alt=""
                                   className="h-8 w-8 rounded object-cover"

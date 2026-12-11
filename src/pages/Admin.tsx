@@ -37,6 +37,7 @@ import { AdminAnalyticsSection } from "@/components/admin/AdminAnalyticsSection"
 import { AdminAIUsageSection } from "@/components/admin/AdminAIUsageSection";
 import { AdminPushSection } from "@/components/admin/AdminPushSection";
 import { AdminPerformanceSection } from "@/components/admin/AdminPerformanceSection";
+import { AdminScannerLearning } from "@/components/admin/AdminScannerLearning";
 import { AdminKpisSection } from "@/components/admin/AdminKpisSection";
 import { AdminCampaignsSection } from "@/components/admin/AdminCampaignsSection";
 import { AdminTriggersSection } from "@/components/admin/AdminTriggersSection";
@@ -291,6 +292,7 @@ const Admin = () => {
               stats={perfStats} 
               isLoading={isLoadingPerf} 
             />
+            <AdminScannerLearning />
           </TabsContent>
 
           <TabsContent value="push" className="mt-4">

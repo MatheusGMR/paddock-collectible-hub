@@ -58,3 +58,7 @@
 - [x] Publicar automaticamente no feed cada carrinho adicionado à coleção e retirar o botão "Adicionar e Publicar"; testes aprovados, sem adicionar carrinho real na conferência.
 - [x] Liberar palpite e valor pago no card da captura antes de adicionar; valores são registrados ao adicionar à coleção. Teste do card aprovado, sem captura real na conferência.
 - [x] Perguntar se quer publicar ao adicionar à coleção, com legenda e prévia do post (substitui a publicação automática); testes aprovados, prévia não conferida na tela por falta de captura real.
+- [x] Aliviar a abertura do app (arquivo inicial de 822 kB para 597 kB), fotos fora da tela sob demanda, notícias sem texto integral e novos índices; abas principais conferidas no celular.
+- [x] Scanner com aprendizado semanal autônomo, catálogo de 22 fabricantes, avaliação real de acertos e painel do administrador; regras testadas.
+- [ ] Permitir ao colecionador corrigir marca, fabricante, modelo, escala e ano de um carrinho na garagem, alimentando o aprendizado; hoje não existe edição desses dados, só o "reportar erro" do scanner. Aguarda decisão do proprietário.
+- [ ] Corrigir a lista de usuários do painel do administrador, que falha ao carregar (erro anterior a esta mudança).

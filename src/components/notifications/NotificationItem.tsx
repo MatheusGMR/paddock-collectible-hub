@@ -42,7 +42,7 @@ export const NotificationItem = ({ notification }: NotificationItemProps) => {
       {/* Post Thumbnail */}
       {notification.image && (
         <div className="h-11 w-11 rounded-md bg-muted overflow-hidden flex-shrink-0">
-          <img 
+          <img loading="lazy" decoding="async" 
             src={notification.image} 
             alt=""
             className="w-full h-full object-cover"

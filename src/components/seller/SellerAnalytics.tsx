@@ -166,7 +166,7 @@ export const SellerAnalytics = () => {
                     <TableRow key={item.listing_id}>
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={item.image_url}
                             alt={item.title}
                             className="h-10 w-10 rounded-md object-cover"

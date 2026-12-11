@@ -55,7 +55,7 @@ export const FeedNewsCard = ({ article }: FeedNewsCardProps) => {
           )}
           <div className="flex items-center gap-1.5 mt-2 text-[11px] text-muted-foreground">
             {article.source_logo ? (
-              <img
+              <img loading="lazy" decoding="async"
                 src={article.source_logo}
                 alt={article.source_name}
                 className="w-3.5 h-3.5 rounded-sm object-contain"

@@ -116,7 +116,7 @@ export function SellerReceivablesSheet() {
                 >
                   <div className="h-12 w-12 rounded-md overflow-hidden bg-muted shrink-0">
                     {sale.listing_image && (
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={sale.listing_image}
                         alt={sale.listing_title}
                         className="h-full w-full object-cover"

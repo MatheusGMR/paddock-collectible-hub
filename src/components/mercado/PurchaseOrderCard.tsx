@@ -36,7 +36,7 @@ export function PurchaseOrderCard({order,onUpdated,reveal=false}:{order:Purchase
   else {setDeliveryOpen(false);onUpdated();toast({title:"Dados de entrega confirmados"});}
  };
  return <motion.article id={`purchase-${order.id}`} initial={reveal && !reduced ? {opacity:0,rotateY:30} : false} animate={{opacity:1,rotateY:0}} transition={{duration:.55}} className="overflow-hidden rounded-2xl border border-border bg-card">
-   <div className="aspect-[4/3] bg-muted"><img src={listing.image_url} alt={listing.title} className="h-full w-full object-contain" /></div>
+   <div className="aspect-[4/3] bg-muted"><img loading="lazy" decoding="async" src={listing.image_url} alt={listing.title} className="h-full w-full object-contain" /></div>
    <div className="space-y-4 p-4">
     <div><p className="text-xs text-muted-foreground">Pedido #{order.id.slice(0,8)}</p><h2 className="mt-1 text-lg font-semibold text-foreground">{listing.title}</h2><p className="text-sm text-muted-foreground">{listing.source_name} · {new Intl.NumberFormat("pt-BR",{style:"currency",currency:order.currency}).format(order.sale_price)}</p></div>
     {listing.items && <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>{listing.items.collectible_manufacturer}</span><span>{listing.items.collectible_scale}</span>{listing.items.price_index != null && <Badge variant="secondary" className="gap-1"><Star className="h-3 w-3" />Índice de raridade: {listing.items.price_index}/100</Badge>}</div>}

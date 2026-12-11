@@ -14,16 +14,18 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { SubscriptionProvider, useSubscription } from "@/contexts/SubscriptionContext";
 import { GuidedTipsProvider, useGuidedTips } from "@/contexts/GuidedTipsContext";
-import { SpotlightOverlay } from "@/components/guided-tips/SpotlightOverlay";
-import { OnboardingCarousel } from "@/components/onboarding/OnboardingCarousel";
-import { EmbeddedCheckout } from "@/components/onboarding/EmbeddedCheckout";
-import { SubscriptionGate } from "@/components/onboarding/SubscriptionGate";
-import { ChallengeCelebrationModal } from "@/components/challenge/ChallengeCelebrationModal";
-import { BiometricPrompt } from "@/components/auth/BiometricPrompt";
 import { usePageTracking } from "@/hooks/usePageTracking";
 import { Loader2 } from "lucide-react";
 import { preloadRoute } from "@/lib/routePreload";
 import { visitorHomeDestination } from "@/lib/visitorHome";
+
+// Telas raras (apresentação, assinatura, celebração, dicas) ficam fora da abertura.
+const SpotlightOverlay = lazy(() => import("@/components/guided-tips/SpotlightOverlay").then((m) => ({ default: m.SpotlightOverlay })));
+const OnboardingCarousel = lazy(() => import("@/components/onboarding/OnboardingCarousel").then((m) => ({ default: m.OnboardingCarousel })));
+const EmbeddedCheckout = lazy(() => import("@/components/onboarding/EmbeddedCheckout").then((m) => ({ default: m.EmbeddedCheckout })));
+const SubscriptionGate = lazy(() => import("@/components/onboarding/SubscriptionGate").then((m) => ({ default: m.SubscriptionGate })));
+const ChallengeCelebrationModal = lazy(() => import("@/components/challenge/ChallengeCelebrationModal").then((m) => ({ default: m.ChallengeCelebrationModal })));
+const BiometricPrompt = lazy(() => import("@/components/auth/BiometricPrompt").then((m) => ({ default: m.BiometricPrompt })));
 
 // Lazy-loaded route components for code splitting
 const Index = lazy(() => import("./pages/Index"));
@@ -285,41 +287,49 @@ const SubscriptionFlow = ({ children }: { children: React.ReactNode }) => {
   // Show biometric prompt
   if (showBiometricPrompt && user?.email) {
     return (
-      <BiometricPrompt
-        userEmail={user.email}
-        onComplete={handleBiometricComplete}
-      />
+      <Suspense fallback={<RouteFallback />}>
+        <BiometricPrompt
+          userEmail={user.email}
+          onComplete={handleBiometricComplete}
+        />
+      </Suspense>
     );
   }
 
   // Show embedded checkout
   if (showEmbeddedCheckout) {
     return (
-      <EmbeddedCheckout
-        onBack={handleCheckoutBack}
-        onComplete={handleCheckoutComplete}
-      />
+      <Suspense fallback={<RouteFallback />}>
+        <EmbeddedCheckout
+          onBack={handleCheckoutBack}
+          onComplete={handleCheckoutComplete}
+        />
+      </Suspense>
     );
   }
 
   // Show onboarding for new users
   if (showOnboarding) {
     return (
-      <OnboardingCarousel
-        onStartTrial={handleStartTrial}
-        onSkip={handleSkipOnboarding}
-        isLoading={checkoutLoading}
-      />
+      <Suspense fallback={<RouteFallback />}>
+        <OnboardingCarousel
+          onStartTrial={handleStartTrial}
+          onSkip={handleSkipOnboarding}
+          isLoading={checkoutLoading}
+        />
+      </Suspense>
     );
   }
 
   // Show subscription gate for expired trials
   if (status === "expired") {
     return (
-      <SubscriptionGate
-        onSubscribe={handleSubscribe}
-        isLoading={checkoutLoading}
-      />
+      <Suspense fallback={<RouteFallback />}>
+        <SubscriptionGate
+          onSubscribe={handleSubscribe}
+          isLoading={checkoutLoading}
+        />
+      </Suspense>
     );
   }
 
@@ -499,8 +509,10 @@ const App = () => {
                 <BrowserRouter>
                   <DeepLinkHandler />
                   <AppContent />
-                  <SpotlightOverlay />
-                  <ChallengeCelebrationModal />
+                  <Suspense fallback={null}>
+                    <SpotlightOverlay />
+                    <ChallengeCelebrationModal />
+                  </Suspense>
                   <PushPermissionPrompt />
                 </BrowserRouter>
               </TooltipProvider>

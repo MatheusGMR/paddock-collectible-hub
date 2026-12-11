@@ -74,7 +74,7 @@ export const CartSheet = () => {
                   className="flex items-center gap-3 rounded-lg border border-border bg-card p-3"
                 >
                   <div className="h-16 w-16 rounded-md overflow-hidden bg-muted shrink-0">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={item.listing.image_url}
                       alt={item.listing.title}
                       className="h-full w-full object-cover"

@@ -387,7 +387,7 @@ export default function ListingDetails() {
           >
             <div className="h-12 w-12 rounded-full bg-muted overflow-hidden shrink-0">
               {sellerProfile.avatar_url ? (
-                <img src={sellerProfile.avatar_url} alt="" className="h-full w-full object-cover" />
+                <img loading="lazy" decoding="async" src={sellerProfile.avatar_url} alt="" className="h-full w-full object-cover" />
               ) : (
                 <div className="h-full w-full flex items-center justify-center text-sm font-bold text-muted-foreground">
                   {sellerProfile.username.charAt(0).toUpperCase()}

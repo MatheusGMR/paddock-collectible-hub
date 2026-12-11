@@ -62,7 +62,7 @@ export function AdminSennProfiles() {
     {query.isLoading ? <p className="text-sm text-muted-foreground">Carregando perfis…</p> : query.isError ? <div className="space-y-2"><p className="text-sm text-destructive">{query.error instanceof Error ? query.error.message : "Não foi possível carregar os perfis."}</p><Button variant="outline" onClick={() => query.refetch()}>Tentar novamente</Button></div> : <>
       <p className="text-sm text-muted-foreground">{total} perfis encontrados</p>
       <div className="divide-y divide-border">{query.data?.rows.map((row) => <article key={row.user_id} className="flex items-start gap-3 py-4">
-        {row.avatar_url ? <img src={row.avatar_url} alt="" className="h-10 w-10 flex-shrink-0 rounded-full object-cover" /> : <div className="h-10 w-10 flex-shrink-0 rounded-full bg-muted" />}
+        {row.avatar_url ? <img loading="lazy" decoding="async" src={row.avatar_url} alt="" className="h-10 w-10 flex-shrink-0 rounded-full object-cover" /> : <div className="h-10 w-10 flex-shrink-0 rounded-full bg-muted" />}
         <div className="min-w-0 flex-1 space-y-1">
           <p className="font-medium break-words">@{row.username}{row.is_seller && <span className="text-xs text-muted-foreground"> · Lojista</span>}</p>
           <p className="text-xs text-muted-foreground">{row.city || "Cidade não informada"} · desde {new Date(row.created_at).toLocaleDateString("pt-BR")}</p>

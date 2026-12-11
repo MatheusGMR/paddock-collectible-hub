@@ -547,6 +547,7 @@ export type Database = {
           original_model: string | null
           original_scale: string | null
           original_year: string | null
+          reporter_ids: string[]
           times_used: number | null
           validation_count: number | null
           visual_cues: string | null
@@ -568,6 +569,7 @@ export type Database = {
           original_model?: string | null
           original_scale?: string | null
           original_year?: string | null
+          reporter_ids?: string[]
           times_used?: number | null
           validation_count?: number | null
           visual_cues?: string | null
@@ -588,6 +590,7 @@ export type Database = {
           original_model?: string | null
           original_scale?: string | null
           original_year?: string | null
+          reporter_ids?: string[]
           times_used?: number | null
           validation_count?: number | null
           visual_cues?: string | null
@@ -596,41 +599,96 @@ export type Database = {
       }
       ml_learned_patterns: {
         Row: {
+          activated_at: string | null
+          baseline_accuracy: number | null
+          corrected_value: string | null
           correction_prompt: string
           created_at: string
+          disabled_at: string | null
+          disabled_reason: string | null
+          distinct_reporters: number
           effectiveness_score: number | null
+          eval_accuracy: number | null
           examples: Json | null
           id: string
+          is_active: boolean
           last_occurrence: string | null
           occurrence_count: number | null
+          original_value: string | null
           pattern_type: string
+          source_field: string | null
           trigger_condition: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          activated_at?: string | null
+          baseline_accuracy?: number | null
+          corrected_value?: string | null
           correction_prompt: string
           created_at?: string
+          disabled_at?: string | null
+          disabled_reason?: string | null
+          distinct_reporters?: number
           effectiveness_score?: number | null
+          eval_accuracy?: number | null
           examples?: Json | null
           id?: string
+          is_active?: boolean
           last_occurrence?: string | null
           occurrence_count?: number | null
+          original_value?: string | null
           pattern_type: string
+          source_field?: string | null
           trigger_condition: string
           updated_at?: string
         }
         Update: {
+          activated_at?: string | null
+          baseline_accuracy?: number | null
+          corrected_value?: string | null
           correction_prompt?: string
           created_at?: string
+          disabled_at?: string | null
+          disabled_reason?: string | null
+          distinct_reporters?: number
           effectiveness_score?: number | null
+          eval_accuracy?: number | null
           examples?: Json | null
           id?: string
+          is_active?: boolean
           last_occurrence?: string | null
           occurrence_count?: number | null
+          original_value?: string | null
           pattern_type?: string
+          source_field?: string | null
           trigger_condition?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      ml_learning_runs: {
+        Row: {
+          finished_at: string | null
+          id: string
+          started_at: string
+          status: string
+          summary: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          finished_at?: string | null
+          id?: string
+          started_at?: string
+          status?: string
+          summary?: NonNullable<Json>
+        }
+        Update: {
+          finished_at?: string | null
+          id?: string
+          started_at?: string
+          status?: string
+          summary?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1492,6 +1550,43 @@ export type Database = {
         }
         Relationships: []
       }
+      scanner_reference_catalog: {
+        Row: {
+          aliases: string[]
+          created_at: string
+          id: string
+          is_active: boolean
+          lines: string[]
+          manufacturer: string
+          source: string
+          typical_scales: string[]
+          visual_cues: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aliases?: string[]
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          lines?: string[]
+          manufacturer: string
+          source?: string
+          typical_scales?: string[]
+          visual_cues?: string | null
+        }
+        Update: {
+          aliases?: string[]
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          lines?: string[]
+          manufacturer?: string
+          source?: string
+          typical_scales?: string[]
+          visual_cues?: string | null
+        }
+        Relationships: []
+      }
       seller_details: {
         Row: {
           address_city: string | null
@@ -2171,6 +2266,10 @@ export type Database = {
         Returns: Json
       }
       get_admin_page_analytics: { Args: { days_back?: number }; Returns: Json }
+      get_admin_scanner_learning: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_admin_scanner_performance: {
         Args: { days_back?: number }
         Returns: Json
@@ -2237,6 +2336,15 @@ export type Database = {
         Args: { p_interest?: number; p_key: string; p_topics: string[] }
         Returns: undefined
       }
+      resolve_scan_outcome: {
+        Args: {
+          p_error_field?: string
+          p_success: boolean
+          p_user_id: string
+          p_variant_id?: string
+        }
+        Returns: undefined
+      }
       select_prompt_variant: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2244,6 +2352,10 @@ export type Database = {
           variant_id: string
           variant_name: string
         }[]
+      }
+      set_scanner_lesson_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: undefined
       }
     }
     Enums: {

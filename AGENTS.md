@@ -55,3 +55,4 @@
 - Seller flag + seller_details are created server-side (signup trigger or `activate_seller_profile` RPC), never by browser updates; sellers keep one collector account.
 
 - Publish feed posts only via `postOutbox` (persisted, id = post id) so offline posts wait without duplicating; review adds ask via `usePostPrompt` and publish after the save.
+

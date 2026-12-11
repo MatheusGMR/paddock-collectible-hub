@@ -1,5 +1,8 @@
 import { supabase } from '@/integrations/supabase/client';
 
+// O texto integral da notícia chega a centenas de KB e nenhuma tela o exibe: as listas não o baixam.
+const NEWS_LIST_COLUMNS = 'id,title,summary,image_url,source_url,source_name,source_logo,category,subcategory,published_at,fetched_at,language,tags,is_featured,view_count,is_launch' as '*';
+
 export interface NewsArticle {
   id: string;
   title: string;
@@ -117,7 +120,7 @@ export async function getNewsArticles(options: {
     // Fetch Portuguese articles first - only with images
     let ptQuery = supabase
       .from('news_articles')
-      .select('*')
+      .select(NEWS_LIST_COLUMNS)
       .eq('category', category)
       .eq('language', 'pt')
       .not('image_url', 'is', null)
@@ -132,7 +135,7 @@ export async function getNewsArticles(options: {
     // Fetch English articles as fallback - only with images
     let enQuery = supabase
       .from('news_articles')
-      .select('*')
+      .select(NEWS_LIST_COLUMNS)
       .eq('category', category)
       .eq('language', 'en')
       .not('image_url', 'is', null)
@@ -189,7 +192,7 @@ export async function getNewsArticles(options: {
     // Fetch Portuguese first - only with images
     const ptQuery = supabase
       .from('news_articles')
-      .select('*')
+      .select(NEWS_LIST_COLUMNS)
       .eq('category', cat)
       .eq('language', 'pt')
       .not('image_url', 'is', null)
@@ -200,7 +203,7 @@ export async function getNewsArticles(options: {
     // Fetch English as fallback - only with images
     const enQuery = supabase
       .from('news_articles')
-      .select('*')
+      .select(NEWS_LIST_COLUMNS)
       .eq('category', cat)
       .eq('language', 'en')
       .not('image_url', 'is', null)
@@ -269,7 +272,7 @@ export async function getNewsArticles(options: {
 export async function getFeaturedArticles(limit = 3): Promise<NewsArticle[]> {
   const { data, error } = await supabase
     .from('news_articles')
-    .select('*')
+    .select(NEWS_LIST_COLUMNS)
     .eq('is_featured', true)
     .order('published_at', { ascending: false })
     .limit(limit);
@@ -279,7 +282,7 @@ export async function getFeaturedArticles(limit = 3): Promise<NewsArticle[]> {
     // Fall back to most recent articles
     const fallback = await supabase
       .from('news_articles')
-      .select('*')
+      .select(NEWS_LIST_COLUMNS)
       .order('published_at', { ascending: false, nullsFirst: false })
       .limit(limit);
     
@@ -290,7 +293,7 @@ export async function getFeaturedArticles(limit = 3): Promise<NewsArticle[]> {
   if (!data || data.length === 0) {
     const fallback = await supabase
       .from('news_articles')
-      .select('*')
+      .select(NEWS_LIST_COLUMNS)
       .order('published_at', { ascending: false, nullsFirst: false })
       .limit(limit);
     
@@ -316,7 +319,7 @@ export async function refreshNews(category?: string): Promise<void> {
 export async function getUserNewsPreferences(userId: string): Promise<NewsPreferences | null> {
   const { data, error } = await supabase
     .from('user_news_preferences')
-    .select('*')
+    .select(NEWS_LIST_COLUMNS)
     .eq('user_id', userId)
     .single();
   
@@ -357,7 +360,7 @@ export async function saveUserNewsPreferences(
 export async function getNewsSources(): Promise<NewsSource[]> {
   const { data, error } = await supabase
     .from('news_sources')
-    .select('*')
+    .select(NEWS_LIST_COLUMNS)
     .eq('is_active', true)
     .order('name');
   

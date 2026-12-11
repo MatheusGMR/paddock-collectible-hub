@@ -113,7 +113,7 @@ export const NewsCard = ({ article, variant = "default" }: NewsCardProps) => {
         <div className="flex items-center justify-between text-xs text-foreground-secondary">
           <div className="flex items-center gap-1.5">
             {article.source_logo ? (
-              <img 
+              <img loading="lazy" decoding="async" 
                 src={article.source_logo} 
                 alt={article.source_name}
                 className="w-4 h-4 rounded-sm object-contain"

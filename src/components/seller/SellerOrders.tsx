@@ -170,7 +170,7 @@ export const SellerOrders = () => {
                   >
                     <CardContent className="p-4">
                       <div className="flex items-center gap-4">
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={order.listing_image}
                           alt={order.listing_title}
                           className="h-14 w-14 rounded-lg object-cover shrink-0"

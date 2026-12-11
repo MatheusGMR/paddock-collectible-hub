@@ -165,7 +165,7 @@ export const SellerFinanceiro = ({ receivables, loading }: SellerFinanceiroProps
                     <TableCell>
                       <div className="flex items-center gap-3">
                         {sale.listing_image && (
-                          <img src={sale.listing_image} alt="" className="h-8 w-8 rounded object-cover" />
+                          <img loading="lazy" decoding="async" src={sale.listing_image} alt="" className="h-8 w-8 rounded object-cover" />
                         )}
                         <span className="font-medium text-foreground truncate max-w-[180px]">
                           {sale.listing_title || "—"}

@@ -202,7 +202,7 @@ const Notifications = () => {
               {/* Post Thumbnail */}
               {notification.post && (
                 <div className="h-11 w-11 rounded-md bg-muted overflow-hidden flex-shrink-0">
-                  <img 
+                  <img loading="lazy" decoding="async" 
                     src={notification.post.image_url} 
                     alt=""
                     className="w-full h-full object-cover"
@@ -212,7 +212,7 @@ const Notifications = () => {
 
               {notification.listing?.image_url && (
                 <div className="h-11 w-11 rounded-md bg-muted overflow-hidden flex-shrink-0">
-                  <img src={notification.listing.image_url} alt="" className="w-full h-full object-contain" />
+                  <img loading="lazy" decoding="async" src={notification.listing.image_url} alt="" className="w-full h-full object-contain" />
                 </div>
               )}
 

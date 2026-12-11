@@ -153,7 +153,7 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
           <div className="divide-y divide-border md:hidden">
             {filteredActive.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">{search ? "Nenhum anúncio encontrado" : "Nenhum item ativo no estoque"}</p> : filteredActive.map(item => <div key={item.id} className="flex items-center gap-3 py-3">
               <Button variant="ghost" className="h-auto flex-1 min-w-0 justify-start gap-3 p-0 text-left whitespace-normal" onClick={() => setEditItem(item)}>
-                <img src={item.image_url} alt={item.title} className="h-16 w-16 shrink-0 rounded-lg object-cover bg-muted" />
+                <img loading="lazy" decoding="async" src={item.image_url} alt={item.title} className="h-16 w-16 shrink-0 rounded-lg object-cover bg-muted" />
                 <span className="min-w-0 space-y-1"><span className="block line-clamp-2 text-sm font-medium">{item.title}</span><span className="block text-sm font-semibold">{formatPrice(item.price, item.currency)}</span><span className="block text-xs text-primary">Ativo</span></span>
               </Button>
               <Button variant="ghost" size="icon" className="shrink-0" aria-label={`Compartilhar ${item.title} no WhatsApp`} title="Compartilhar via WhatsApp" onClick={() => void shareListingViaWhatsApp(item)}><Share2 className="h-4 w-4" /></Button>
@@ -187,7 +187,7 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
                     >
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={item.image_url}
                             alt={item.title}
                             className="h-10 w-10 rounded-md object-cover"
@@ -243,7 +243,7 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
         <TabsContent value="sold">
           <div className="divide-y divide-border md:hidden">
             {filteredSold.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">{search ? "Nenhum anúncio encontrado" : "Nenhum item vendido"}</p> : filteredSold.map((item: any) => <Button key={item.id} variant="ghost" className="h-auto w-full justify-start gap-3 rounded-none px-0 py-3 text-left whitespace-normal" onClick={() => onOrders ? onOrders() : navigate("/seller/pedidos")}>
-              <img src={item.image_url} alt={item.title} className="h-16 w-16 shrink-0 rounded-lg object-cover bg-muted" />
+              <img loading="lazy" decoding="async" src={item.image_url} alt={item.title} className="h-16 w-16 shrink-0 rounded-lg object-cover bg-muted" />
               <span className="min-w-0 flex-1 space-y-1"><span className="block line-clamp-2 text-sm font-medium">{item.title}</span><span className="block text-sm">{formatPrice(item.sale_price || item.price, item.currency)}</span><span className="block text-xs text-primary">{item.shipping_status === "preparing" ? "Preparando envio" : item.shipping_status === "in_transit" ? "Em trânsito" : item.shipping_status === "delivered" ? "Entregue" : "Compra confirmada"}</span></span>
             </Button>)}
           </div>
@@ -282,7 +282,7 @@ export const SellerInventory = ({ inventory, loading, onRefresh, onImport, store
                       >
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            <img
+                            <img loading="lazy" decoding="async"
                               src={item.image_url}
                               alt={item.title}
                               className="h-10 w-10 rounded-md object-cover"

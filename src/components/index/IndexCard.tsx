@@ -33,7 +33,7 @@ export const IndexCard = ({
       </span>
 
       <div className="h-14 w-14 rounded-lg overflow-hidden bg-muted flex-shrink-0">
-        <img
+        <img loading="lazy" decoding="async"
           src={image}
           alt={`${brand} ${model}`}
           className="w-full h-full object-cover"
