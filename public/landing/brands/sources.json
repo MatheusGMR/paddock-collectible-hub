@@ -1,0 +1,197 @@
+[
+  {
+    "name": "Pop Race",
+    "slug": "pop-race",
+    "source": "https://poprace.net/en/",
+    "url": "https://poprace.net/images/logo.png",
+    "pointer": "public/landing/brands/pop-race.png.asset.json",
+    "asset_url": "/__l5e/assets-v1/bf583155-05a9-48fc-899b-89afa5fc4cad/pop-race.png"
+  },
+  {
+    "name": "Kyosho",
+    "slug": "kyosho",
+    "source": "https://www.kyosho.com/index-en.html",
+    "url": "https://www.kyosho.com/top-common/images/logo.webp",
+    "pointer": "public/landing/brands/kyosho.webp.asset.json",
+    "asset_url": "/__l5e/assets-v1/26e3459a-1af7-4259-bbd9-972cb9405030/kyosho.webp"
+  },
+  {
+    "name": "Minichamps",
+    "slug": "minichamps",
+    "source": "https://www.minichamps.de/en/",
+    "url": "https://www.minichamps.de/media/bd/2d/a7/1764757289/Minichamps_Logo.png?ts=1764757289",
+    "pointer": "public/landing/brands/minichamps.png.asset.json",
+    "asset_url": "/__l5e/assets-v1/691cb260-7323-404b-9e3b-a4c956ba09c6/minichamps.png"
+  },
+  {
+    "name": "Schuco",
+    "slug": "schuco",
+    "source": "https://www.schuco.de/",
+    "url": "https://minimax.fra1.cdn.digitaloceanspaces.com/schuco/schuco_logo.svg",
+    "pointer": "public/landing/brands/schuco.svg.asset.json",
+    "asset_url": "/__l5e/assets-v1/fa7fab02-a722-4a0f-9b81-8800f60618e8/schuco.svg"
+  },
+  {
+    "name": "Maisto",
+    "slug": "maisto",
+    "source": "https://maisto.com/",
+    "url": "https://maisto.com/images/maisto.png",
+    "pointer": "public/landing/brands/maisto.png.asset.json",
+    "asset_url": "/__l5e/assets-v1/e2eef046-90ea-432c-8127-572351e2aa56/maisto.png"
+  },
+  {
+    "name": "Bburago",
+    "slug": "bburago",
+    "source": "https://www.bburago.com/en-fr",
+    "url": "https://www.bburago.com/cdn/shop/files/Logo_1.svg?v=1754041672&width=600",
+    "pointer": "public/landing/brands/bburago.svg.asset.json",
+    "asset_url": "/__l5e/assets-v1/c7a72e75-6118-4329-98ba-676938ca0626/bburago.svg"
+  },
+  {
+    "name": "Welly",
+    "slug": "welly",
+    "source": "https://www.wellydiecast.com/",
+    "url": "https://www.wellydiecast.com/images/logo.jpg",
+    "pointer": "public/landing/brands/welly.jpg.asset.json",
+    "asset_url": "/__l5e/assets-v1/bab785e0-c894-434a-8c61-a15ba59f168b/welly.jpg"
+  },
+  {
+    "name": "Jada Toys",
+    "slug": "jada-toys",
+    "source": "https://www.jadatoys.com/",
+    "url": "https://www.jadatoys.com/wp-content/uploads/2025/05/jada-logo-color.webp",
+    "pointer": "public/landing/brands/jada-toys.webp.asset.json",
+    "asset_url": "/__l5e/assets-v1/9b0df472-f46d-421c-9e74-9331ab424297/jada-toys.webp"
+  },
+  {
+    "name": "Siku",
+    "slug": "siku",
+    "source": "https://www.siku.de/",
+    "url": "https://www.siku.de/bundles/sikutheme/assets/logo/siku-logo.svg",
+    "pointer": "public/landing/brands/siku.svg.asset.json",
+    "asset_url": "/__l5e/assets-v1/273941cb-3709-4e91-9df7-b17d2a4e4919/siku.svg"
+  },
+  {
+    "name": "BR Classics",
+    "slug": "br-classics",
+    "source": "https://www.brclassics.com.br/",
+    "url": "https://www.brclassics.com.br/temas/tema_principal/img/layout/logo.png",
+    "pointer": "public/landing/brands/br-classics.png.asset.json",
+    "asset_url": "/__l5e/assets-v1/230a6111-4bd8-4ee5-bbb0-4586338eaf56/br-classics.png"
+  },
+  {
+    "name": "Hot Wheels",
+    "slug": "hot-wheels",
+    "source": "https://corporate.mattel.com/brand-portfolio/hot-wheels",
+    "url": "https://images.mattel.net/image/upload/w_180,c_scale/f_auto/q_auto:low/shop-contentstack/blt5f5617f71081b3e5/64cd793b1072f02a273f1a15/Nav_Logos_Hot-Wheels@2x.jpg",
+    "pointer": "public/landing/brands/hot-wheels.jpg.asset.json",
+    "asset_url": "/__l5e/assets-v1/b13f7edb-2f56-4325-89ea-dd430fafbcb1/hot-wheels.jpg"
+  },
+  {
+    "name": "Mini GT",
+    "slug": "mini-gt",
+    "source": "https://minigt.com/",
+    "url": "https://minigt.tsm-models.com/img/logo_3.svg",
+    "pointer": "public/landing/brands/mini-gt.svg.asset.json",
+    "asset_url": "/__l5e/assets-v1/384bcb18-a288-4c83-b156-77093e49b9ff/mini-gt.svg"
+  },
+  {
+    "name": "Tomica",
+    "slug": "tomica",
+    "source": "https://www.takaratomy.co.jp/products/tomica/",
+    "url": "https://www.takaratomy.co.jp/products/tomica/images_2016/common/main-logo.jpg",
+    "pointer": "public/landing/brands/tomica.jpg.asset.json",
+    "asset_url": "/__l5e/assets-v1/41f0f033-21d8-4212-b9e3-b47407346681/tomica.jpg"
+  },
+  {
+    "name": "Tarmac Works",
+    "slug": "tarmac-works",
+    "source": "https://www.tarmacworks.com/",
+    "url": "https://www.tarmacworks.com/cdn/shop/files/Tarmac_Logo_ed787ed7-d6c8-4380-a872-d426d7a98844.png?v=1771818130&width=574",
+    "pointer": "public/landing/brands/tarmac-works.png.asset.json",
+    "asset_url": "/__l5e/assets-v1/5ae92d8a-81f0-4ff2-b1d1-58037bd8391e/tarmac-works.png"
+  },
+  {
+    "name": "Auto World",
+    "slug": "auto-world",
+    "source": "https://www.round2corp.com/brands/auto-world/",
+    "url": "https://www.round2corp.com/wp-content/uploads/2019/06/auto-world-150x150.png",
+    "pointer": "public/landing/brands/auto-world.png.asset.json",
+    "asset_url": "/__l5e/assets-v1/1ac65b82-fc6d-4e62-a40e-861297af2a9f/auto-world.png"
+  },
+  {
+    "name": "Johnny Lightning",
+    "slug": "johnny-lightning",
+    "source": "https://www.round2corp.com/brands/auto-world/",
+    "url": "https://www.round2corp.com/wp-content/uploads/2020/09/Johnny-Lightning-150x150.jpg",
+    "pointer": "public/landing/brands/johnny-lightning.jpg.asset.json",
+    "asset_url": "/__l5e/assets-v1/9dc45726-9f9b-4473-9f7b-4b73d04100f3/johnny-lightning.jpg"
+  },
+  {
+    "name": "Greenlight",
+    "slug": "greenlight",
+    "source": "https://www.greenlightcollectibles.com/",
+    "url": "https://www.glcollect.com/u_file/2608/10/photo/LOGO1-1c4a.jpg",
+    "pointer": "public/landing/brands/greenlight.jpg.asset.json",
+    "asset_url": "/__l5e/assets-v1/15541493-371c-433c-ab1a-8526d9e83499/greenlight.jpg"
+  },
+  {
+    "name": "Matchbox",
+    "slug": "matchbox",
+    "source": "https://corporate.mattel.com/brand-portfolio/matchbox",
+    "url": "https://cdn.builder.io/api/v1/image/assets%2F8be5a791274f462fa36ba4e5344b7513%2F9702de4e0fb548aea32a1d75e9e2d936?width=600",
+    "pointer": "public/landing/brands/matchbox.png.asset.json",
+    "asset_url": "/__l5e/assets-v1/3fe3d104-ab2e-4a3d-908a-abdd546e4d48/matchbox.png"
+  },
+  {
+    "name": "M2 Machines",
+    "slug": "m2-machines",
+    "source": "https://m2-machines.myshopify.com/",
+    "url": "https://m2-machines.myshopify.com/cdn/shop/files/M2_Black_White_Logo_300x300.png?v=1781799006",
+    "pointer": "public/landing/brands/m2-machines.png.asset.json",
+    "asset_url": "/__l5e/assets-v1/1fc660c2-b047-4c9f-a560-3a521170f8b4/m2-machines.png"
+  },
+  {
+    "name": "Inno64",
+    "slug": "inno64",
+    "source": "https://www.inno-models.com/",
+    "url": "https://www.inno-models.com/wp-content/uploads/2026/11/Nov-website-pre-order-H1-scaled.jpg",
+    "crop_box": [
+      90,
+      135,
+      560,
+      255
+    ],
+    "note": "Exact logo crop from official promotional image; no redraw.",
+    "pointer": "public/landing/brands/inno64.png.asset.json",
+    "asset_url": "/__l5e/assets-v1/c848a52f-a4b8-40bd-9876-5847fc23d0a4/inno64.png"
+  },
+  {
+    "name": "Majorette",
+    "slug": "majorette",
+    "source": "https://worldvectorlogo.com/zh/logo/majorette",
+    "url": "https://cdn.worldvectorlogo.com/logos/majorette.svg",
+    "note": "Original vector logo from archive; official asset server timed out.",
+    "pointer": "public/landing/brands/majorette.svg.asset.json",
+    "asset_url": "/__l5e/assets-v1/163ddbd5-8f54-4cab-b0c7-be506f9c82c2/majorette.svg"
+  },
+  {
+    "name": "California Minis",
+    "slug": "california-minis",
+    "source": "Exact rectangular crop of original printed California Minis packaging photographed by T-Hunted; article states packaging samples supplied by California Toys. Not a standalone digital master. Light blue packaging background retained; no redraw, reconstruction, retouching or background removal.",
+    "url": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhwqdWhjyxrnpS4APPWEEm1UBDy8i6gx76uM5SkRVD-qCuJMOxAfYEW8_8TD5ZX7B0WMfsgFn-raKHTVDZSHF4oIXHFlpUOd0spZsNZxPIzVaAzI-BVOfLFigQezR7fEVOVFz25lMo-VIA/s0/zCJ01.jpg",
+    "source_page": "https://t-hunted.blogspot.com/2019/12/a-nova-colecao-california-minis-chegou.html",
+    "crop_box": [
+      26,
+      72,
+      543,
+      245
+    ],
+    "dimensions": [
+      517,
+      173
+    ],
+    "pointer": "public/landing/brands/california-minis.png.asset.json",
+    "asset_url": "/__l5e/assets-v1/9b4a2005-9f60-4697-a135-f644be55cdd6/california-minis.png"
+  }
+]

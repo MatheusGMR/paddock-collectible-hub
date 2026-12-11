@@ -1,3 +1,5 @@
+- [x] Substituir os 22 nomes por logotipos originais, preservando proporções e cores; carregamento, alternância, pausa e movimento reduzido conferidos em 393 e 1280 px. Inno64 e California Minis usam recortes exatos de arte/embalagem, sem redesenho.
+- [x] Localizar California Minis na embalagem original e preservar o recorte impresso, sem substituir por California Toys/Classics.
 - [x] Conferir as 22 marcas ativas do scanner e mostrar faixa compacta alternando na apresentação; movimento, pausa, retomada e movimento reduzido verificados em 393 e 1280 px sem transbordamento.
 - [x] Refinar primeiro acesso: preenchimento automático, tentativas seguras e movimento reduzido; cadastro até loja e retorno ao anúncio verificados no celular e computador.
 - [x] Refinar revisão da captura: expansão acessível e ações de garagem/publicação claras, preservando fila; testes de captura e salvamento aprovados.
