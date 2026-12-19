@@ -71,3 +71,6 @@ verify_jwt = false
 
 [functions.ml-learn]
 verify_jwt = false
+
+[functions.report-content]
+verify_jwt = false

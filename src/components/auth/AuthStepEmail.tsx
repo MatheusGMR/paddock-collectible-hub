@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Loader2, ArrowRight } from "lucide-react";
 import { lovable } from "@/integrations/lovable/index";
 import { useToast } from "@/hooks/use-toast";
+import { isNativeApp } from "@/lib/platform";
+import { LegalLinks } from "./LegalLinks";
 import googleLogo from "@/assets/brands/google.webp.asset.json";
 import appleWhiteLogo from "@/assets/brands/apple-white.svg.asset.json";
 
@@ -92,6 +94,8 @@ export const AuthStepEmail = ({ email, onEmailChange, onContinue, loading }: Aut
         )}
       </Button>
 
+      {/* No app das lojas o acesso é só por e-mail. */}
+      {!isNativeApp() && (<>
       <div className="flex items-center gap-3">
         <div className="h-px flex-1 bg-border" />
         <span className="text-xs text-muted-foreground">ou continue com</span>
@@ -121,6 +125,11 @@ export const AuthStepEmail = ({ email, onEmailChange, onContinue, loading }: Aut
           Continuar com Apple
         </Button>
       </div>
+      </>)}
+
+      <p className="text-center text-xs leading-relaxed text-muted-foreground">
+        <LegalLinks prefix="Ao continuar, você concorda com os" />
+      </p>
     </form>
   );
 };

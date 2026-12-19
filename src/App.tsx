@@ -18,6 +18,7 @@ import { usePageTracking } from "@/hooks/usePageTracking";
 import { Loader2 } from "lucide-react";
 import { preloadRoute } from "@/lib/routePreload";
 import { visitorHomeDestination } from "@/lib/visitorHome";
+import { isNativeApp } from "@/lib/platform";
 
 // Telas raras (apresentação, assinatura, celebração, dicas) ficam fora da abertura.
 const SpotlightOverlay = lazy(() => import("@/components/guided-tips/SpotlightOverlay").then((m) => ({ default: m.SpotlightOverlay })));
@@ -43,6 +44,7 @@ const Purchases = lazy(() => import("./pages/Purchases"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const Install = lazy(() => import("./pages/Install"));
+const Terms = lazy(() => import("./pages/Terms"));
 const Landing = lazy(() => import("./pages/Landing"));
 const PaymentCanceled = lazy(() => import("./pages/PaymentCanceled"));
 const Seller = lazy(() => import("./pages/Seller"));
@@ -185,7 +187,7 @@ const SubscriptionFlow = ({ children }: { children: React.ReactNode }) => {
   }, [user]);
 
   const handleStartTrial = useCallback(() => {
-    if (!user) return;
+    if (!user || isNativeApp()) return;
     
     // Mark onboarding as complete BEFORE showing checkout
     // This ensures user won't see onboarding again even if they abandon checkout
@@ -262,13 +264,14 @@ const SubscriptionFlow = ({ children }: { children: React.ReactNode }) => {
   }, [startTrial, markOnboardingComplete, markUserOnboardingComplete, user, navigate]);
 
   const handleSubscribe = useCallback(() => {
-    // Show embedded checkout instead of redirecting
+    // Show embedded checkout instead of redirecting (never inside the store apps)
+    if (isNativeApp()) return;
     setShowEmbeddedCheckout(true);
   }, []);
 
   // Bypass subscription flow for admin and auth routes
   // Account settings/deletion must remain accessible after a trial expires.
-  const bypassRoutes = ["/admin", "/auth", "/lojista", "/privacy", "/instalar", "/conheca", "/profile", "/purchases", "/payment-success", "/payment-canceled", "/subscription-success", "/seller", "/store", "/listing"];
+  const bypassRoutes = ["/admin", "/auth", "/lojista", "/privacy", "/termos", "/instalar", "/conheca", "/profile", "/purchases", "/payment-success", "/payment-canceled", "/subscription-success", "/seller", "/store", "/listing"];
   if (bypassRoutes.some(r => location.pathname.startsWith(r))) {
     return <>{children}</>;
   }
@@ -296,8 +299,8 @@ const SubscriptionFlow = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
-  // Show embedded checkout
-  if (showEmbeddedCheckout) {
+  // Show embedded checkout (web only: the store apps never sell digital features)
+  if (showEmbeddedCheckout && !isNativeApp()) {
     return (
       <Suspense fallback={<RouteFallback />}>
         <EmbeddedCheckout
@@ -321,8 +324,8 @@ const SubscriptionFlow = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
-  // Show subscription gate for expired trials
-  if (status === "expired") {
+  // Show subscription gate for expired trials (web only)
+  if (status === "expired" && !isNativeApp()) {
     return (
       <Suspense fallback={<RouteFallback />}>
         <SubscriptionGate
@@ -355,7 +358,7 @@ const AppContent = () => {
   }, [user?.id, loading]);
   
   // Skip splash for public-facing routes (listing, store, privacy)
-  const publicViewRoutes = ["/listing", "/store", "/privacy", "/instalar", "/conheca"];
+  const publicViewRoutes = ["/listing", "/store", "/privacy", "/termos", "/instalar", "/conheca"];
   const isBrowserHome = location.pathname === "/" && !isInstalledApp;
   const isPublicView = isBrowserHome || publicViewRoutes.some(r => location.pathname.startsWith(r));
   
@@ -423,7 +426,7 @@ const AppContent = () => {
       setInitialAuthChecked(true);
       if (!user) {
         // Allow public routes without auth
-        const publicRoutes = ["/auth", "/lojista", "/store", "/listing", "/privacy", "/instalar", "/conheca"];
+        const publicRoutes = ["/auth", "/lojista", "/store", "/listing", "/privacy", "/termos", "/instalar", "/conheca"];
         const isPublicRoute = publicRoutes.some(r => location.pathname.startsWith(r));
         if (!isPublicRoute && !hasOAuthCallbackParams && !visitorDestination) {
           navigate("/auth", { replace: true });
@@ -435,7 +438,7 @@ const AppContent = () => {
   // Handle sign out - redirect to auth when user becomes null AFTER initial check
   useEffect(() => {
     if (initialAuthChecked && !loading && !user) {
-      const publicRoutes = ["/auth", "/lojista", "/store", "/listing", "/privacy", "/instalar", "/conheca"];
+      const publicRoutes = ["/auth", "/lojista", "/store", "/listing", "/privacy", "/termos", "/instalar", "/conheca"];
       const isPublicRoute = publicRoutes.some(r => location.pathname.startsWith(r));
       if (!isPublicRoute && !hasOAuthCallbackParams && !visitorDestination) {
         navigate("/auth", { replace: true });
@@ -462,6 +465,7 @@ const AppContent = () => {
             <Route path="/listing/:id" element={<ListingDetails />} />
             <Route path="/user/:userId" element={<UserProfile />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/termos" element={<Terms />} />
             <Route path="/instalar" element={<Install />} />
             <Route path="/conheca" element={<Landing />} />
             <Route path="/seller/*" element={<Seller />} />

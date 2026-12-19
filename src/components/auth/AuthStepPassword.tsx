@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { LegalLinks } from "./LegalLinks";
 
 interface AuthStepPasswordProps {
   onSubmit: (password: string) => void;
@@ -14,16 +16,18 @@ export const AuthStepPassword = ({ onSubmit, onBack, loading, isLogin = false }:
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  // Criar conta exige aceitar os Termos de Uso e a Política de Privacidade.
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isLogin && password !== confirmPassword) return;
+    if (!isLogin && (password !== confirmPassword || !acceptedTerms)) return;
     onSubmit(password);
   };
 
   const isValid = isLogin
     ? password.length >= 6
-    : password.length >= 6 && password === confirmPassword;
+    : password.length >= 6 && password === confirmPassword && acceptedTerms;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 w-full">
@@ -79,6 +83,22 @@ export const AuthStepPassword = ({ onSubmit, onBack, loading, isLogin = false }:
 
       {!isLogin && password && confirmPassword && password !== confirmPassword && (
         <p className="text-sm text-destructive">As senhas não coincidem</p>
+      )}
+
+      {!isLogin && (
+        <div className="flex items-start gap-3">
+          <Checkbox
+            id="accept-terms"
+            checked={acceptedTerms}
+            onCheckedChange={(value) => setAcceptedTerms(value === true)}
+            aria-label="Li e aceito os Termos de Uso e a Política de Privacidade"
+            className="mt-0.5 h-5 w-5"
+          />
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            <label htmlFor="accept-terms" className="cursor-pointer">Li e aceito os</label>{" "}
+            <LegalLinks prefix="" />
+          </p>
+        </div>
       )}
 
       <Button

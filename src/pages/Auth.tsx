@@ -148,7 +148,8 @@ const Auth = () => {
         formData.name,
         formData.phone,
         // The signup trigger creates profile, seller flag and store record together
-        formData.profileType === "seller" ? sellerSignupMetadata(storeInfo, signupOrigin) : undefined
+        // ...and records when the Terms and Privacy Policy were accepted
+        { ...(formData.profileType === "seller" ? sellerSignupMetadata(storeInfo, signupOrigin) : {}), terms_accepted: "true" }
       );
       if (error) throw error;
 

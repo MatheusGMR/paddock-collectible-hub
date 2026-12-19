@@ -22,6 +22,7 @@ import { useListingPhoto } from "@/hooks/useListingPhoto";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ListingPhotoGallery } from "@/components/mercado/ListingPhotoGallery";
 import { getListingPhotoUrl } from "@/lib/listingPhoto";
+import { ContentMenu } from "@/components/moderation/ContentMenu";
 
 interface ListingData {
   id: string;
@@ -247,6 +248,17 @@ export default function ListingDetails() {
           >
             <Share2 className="h-5 w-5" />
           </Button>
+          {listing.user_id && (
+            <ContentMenu
+              contentType="listing"
+              contentId={listing.id}
+              ownerId={listing.user_id}
+              ownerName={sellerProfile?.username}
+              onReported={() => navigate("/mercado", { replace: true })}
+              onBlocked={() => navigate("/mercado", { replace: true })}
+              className="-mr-2"
+            />
+          )}
         </div>
       </div>
 

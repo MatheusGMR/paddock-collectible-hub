@@ -90,18 +90,25 @@ Deno.serve(async (req) => {
       const { data: newbies } = await db.from("profiles").select("user_id").gte("created_at", new Date(Date.now() - 2 * DAY).toISOString());
       for (const p of newbies || []) await fire("welcome", p.user_id, p.user_id);
 
+      // Quem usa o app das lojas não recebe avisos sobre teste, assinatura ou mês grátis:
+      // ali não há cobrança e todos os recursos já estão liberados.
+      const { data: nativeDevices } = await db.from("push_subscriptions").select("user_id").like("endpoint", "native://%");
+      const nativeUsers = new Set((nativeDevices || []).map((d: any) => d.user_id));
+
       const { data: subs } = await db.from("user_subscriptions").select("user_id,status,trial_ends_at,challenge_completed_at").in("status", ["trial", "expired"]);
       for (const s of subs || []) {
+        if (nativeUsers.has(s.user_id)) continue;
         const left = new Date(s.trial_ends_at).getTime() - Date.now();
         if (s.status === "trial" && left > 0 && left < 2 * DAY) await fire("trial_ending", s.user_id, `${s.user_id}:${s.trial_ends_at}`);
         if (left <= 0 && left > -2 * DAY) await fire("trial_ended", s.user_id, `${s.user_id}:${s.trial_ends_at}`);
       }
       const { data: done } = await db.from("user_subscriptions").select("user_id").not("challenge_completed_at", "is", null).gte("challenge_completed_at", new Date(Date.now() - 2 * DAY).toISOString());
-      for (const s of done || []) await fire("challenge_done", s.user_id, s.user_id);
+      for (const s of done || []) if (!nativeUsers.has(s.user_id)) await fire("challenge_done", s.user_id, s.user_id);
 
       if (T.has("challenge_near")) {
         const { data: open } = await db.from("user_subscriptions").select("user_id,challenge_target").is("challenge_completed_at", null);
         for (const s of open || []) {
+          if (nativeUsers.has(s.user_id)) continue;
           const { count } = await db.from("user_collection").select("id", { count: "exact", head: true }).eq("user_id", s.user_id);
           const target = s.challenge_target || 50;
           if ((count ?? 0) >= target - 5 && (count ?? 0) < target) await fire("challenge_near", s.user_id, s.user_id);

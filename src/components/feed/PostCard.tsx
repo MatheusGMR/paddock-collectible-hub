@@ -1,4 +1,4 @@
-import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal, Info } from "lucide-react";
+import { Heart, MessageCircle, Send, Bookmark, Info } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -15,6 +15,9 @@ import { toast } from "sonner";
 import { LazyThumb } from "@/components/ui/lazy-thumb";
 import { useQueryClient } from "@tanstack/react-query";
 import { SocialIconButton } from "@/components/ui/social-icon-button";
+import { ContentMenu } from "@/components/moderation/ContentMenu";
+import { CommentsSheet } from "./CommentsSheet";
+import { useHidden } from "@/lib/moderation";
 
 // Helper to validate UUID format (prevents API calls with mock post IDs like "1", "2")
 const isValidUUID = (id: string): boolean => {
@@ -67,6 +70,8 @@ export const PostCard = ({ post }: PostCardProps) => {
   const [detailItem, setDetailItem] = useState<CollectibleDetailItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [openingDetail, setOpeningDetail] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const { isContentHidden, isUserHidden } = useHidden();
   const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -127,6 +132,7 @@ export const PostCard = ({ post }: PostCardProps) => {
 
   const handleComment = () => {
     trackInteraction("open_comments", `post_${post.id}`, { post_id: post.id });
+    if (canInteract) setCommentsOpen(true);
   };
 
   const handleUserClick = () => {
@@ -193,6 +199,16 @@ export const PostCard = ({ post }: PostCardProps) => {
     ? post.historicalFact
     : post.caption;
 
+  // Conteúdo denunciado ou de alguém bloqueado some na hora, antes de o feed recarregar.
+  const authorId = isCuriosity ? post.originalOwner?.id : post.user.id;
+  if (isUserHidden(authorId) || (canInteract && isContentHidden("post", post.id)) || (isCuriosity && authorId && isContentHidden("profile", authorId))) return null;
+  const refreshFeed = () => { void queryClient.invalidateQueries({ queryKey: ["feed-posts"] }); };
+  const deletePost = async () => {
+    const { error } = await supabase.from("posts").delete().eq("id", post.id);
+    if (error) throw error;
+    refreshFeed();
+  };
+
   return (
     <>
     <article
@@ -227,9 +243,30 @@ export const PostCard = ({ post }: PostCardProps) => {
             )}
           </div>
         </div>
-        <button className="p-2 text-foreground-secondary hover:text-foreground transition-colors">
-          <MoreHorizontal className="h-5 w-5" />
-        </button>
+        <div onClick={(event) => event.stopPropagation()}>
+          {canInteract ? (
+            <ContentMenu
+              contentType="post"
+              contentId={post.id}
+              ownerId={post.user.id}
+              ownerName={post.user.username}
+              onDelete={user && post.user.id === user.id ? deletePost : undefined}
+              onReported={refreshFeed}
+              onBlocked={refreshFeed}
+              className="-mr-2"
+            />
+          ) : authorId ? (
+            <ContentMenu
+              contentType="profile"
+              contentId={authorId}
+              ownerId={authorId}
+              ownerName={post.originalOwner?.username || post.user.username}
+              onReported={refreshFeed}
+              onBlocked={refreshFeed}
+              className="-mr-2"
+            />
+          ) : null}
+        </div>
       </div>
 
       {/* Image */}
@@ -356,7 +393,7 @@ export const PostCard = ({ post }: PostCardProps) => {
       )}
 
       {/* Top Comment */}
-      {post.topComment && (
+      {post.topComment && !isContentHidden("comment", post.topComment.id) && (
         <div className="px-4 pb-2">
           <p className="text-sm">
             <span className="font-semibold">{post.topComment.username}</span>{" "}
@@ -384,6 +421,7 @@ export const PostCard = ({ post }: PostCardProps) => {
         </p>
       </div>
     </article>
+    {canInteract && <CommentsSheet open={commentsOpen} onOpenChange={setCommentsOpen} postId={post.id} postOwnerId={post.user.id} />}
     <CollectibleDetailCard
       item={detailItem}
       open={detailOpen}

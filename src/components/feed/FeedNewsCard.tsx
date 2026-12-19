@@ -1,3 +1,4 @@
+import { isNativeApp } from "@/lib/platform";
 import { ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { NewsArticle, formatRelativeTime } from "@/lib/api/news";
@@ -54,7 +55,7 @@ export const FeedNewsCard = ({ article }: FeedNewsCardProps) => {
             </p>
           )}
           <div className="flex items-center gap-1.5 mt-2 text-[11px] text-muted-foreground">
-            {article.source_logo ? (
+            {article.source_logo && !isNativeApp() ? (
               <img loading="lazy" decoding="async"
                 src={article.source_logo}
                 alt={article.source_name}

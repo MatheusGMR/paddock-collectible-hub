@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
+import { isNativeApp } from "@/lib/platform";
 import { QRCodeSVG } from "qrcode.react";
 import { Share, PlusSquare, Copy, Download, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,9 @@ const Install = () => {
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
+
+  // Dentro do app das lojas não há o que instalar.
+  if (isNativeApp()) return <Navigate to="/" replace />;
 
   const install = async () => {
     if (!deferred) return;

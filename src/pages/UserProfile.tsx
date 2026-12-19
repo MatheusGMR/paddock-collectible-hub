@@ -26,6 +26,8 @@ import { CollectionScannerSheet } from "@/components/social/CollectionScannerShe
 import { MessagesSheet } from "@/components/messages/MessagesSheet";
 import { getOrCreateConversation } from "@/lib/api/messages";
 import { trackInteraction } from "@/lib/analytics";
+import { ContentMenu } from "@/components/moderation/ContentMenu";
+import { useBlockedUsers } from "@/hooks/useBlockedUsers";
 
 const UserProfilePage = () => {
   const { userId } = useParams<{ userId: string }>();
@@ -46,6 +48,21 @@ const UserProfilePage = () => {
   const navigate = useNavigate();
 
   const isOwnProfile = user?.id === userId;
+  const { isBlocked, unblock } = useBlockedUsers();
+  const blockedByMe = isBlocked(userId);
+  const [unblocking, setUnblocking] = useState(false);
+  const handleUnblock = async () => {
+    if (!userId) return;
+    setUnblocking(true);
+    try {
+      await unblock(userId);
+      await loadProfile();
+    } catch {
+      toast({ title: "Não foi possível desbloquear", variant: "destructive" });
+    } finally {
+      setUnblocking(false);
+    }
+  };
 
   const loadProfile = useCallback(async () => {
     if (!userId) return;
@@ -173,7 +190,16 @@ const UserProfilePage = () => {
             <ArrowLeft className="h-5 w-5" />
           </button>
           <h1 className="text-lg font-semibold">{profile.username}</h1>
-          <div className="w-9" />
+          {isOwnProfile || !userId ? <div className="w-9" /> : (
+            <ContentMenu
+              contentType="profile"
+              contentId={userId}
+              ownerId={userId}
+              ownerName={profile.username}
+              onReported={() => navigate(-1)}
+              className="-mr-2"
+            />
+          )}
         </div>
 
         {/* Profile Info */}
@@ -202,6 +228,14 @@ const UserProfilePage = () => {
           </div>
 
           {/* Action Buttons */}
+          {blockedByMe ? (
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
+              <p className="text-sm text-muted-foreground">Você bloqueou este usuário.</p>
+              <Button variant="outline" size="sm" className="rounded-xl" onClick={handleUnblock} disabled={unblocking}>
+                {unblocking ? <Loader2 className="h-4 w-4 animate-spin" /> : "Desbloquear"}
+              </Button>
+            </div>
+          ) : !isOwnProfile && (
           <div className="flex gap-2 mt-4">
             <Button
               variant={following ? "outline" : "default"}
@@ -243,12 +277,13 @@ const UserProfilePage = () => {
               <Camera className="h-4 w-4" />
             </Button>
           </div>
+          )}
         </div>
       </div>
 
-      <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab} />
+      {!blockedByMe && <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab} />}
 
-      {activeTab === "posts" ? (
+      {blockedByMe ? null : activeTab === "posts" ? (
         gridPosts.length > 0 ? (
           <PostGrid posts={gridPosts} />
         ) : (

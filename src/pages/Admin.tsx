@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminInstallLinkCard } from "@/components/admin/AdminInstallLinkCard";
+import { AdminReportsSection } from "@/components/admin/AdminReportsSection";
+import { isNativeApp } from "@/lib/platform";
 import { 
   useAdmin, 
   useAdminStats, 
@@ -136,7 +138,7 @@ const Admin = () => {
 
       <div className="p-4 space-y-6">
         {/* Tabs for different sections */}
-        <Tabs defaultValue="overview" className="w-full">
+        <Tabs defaultValue={new URLSearchParams(window.location.search).get("tab") === "reports" ? "reports" : "overview"} className="w-full">
           <TabsList className="flex w-full justify-start overflow-x-auto scrollbar-hide">
             <TabsTrigger value="overview" className="text-xs px-3">Geral</TabsTrigger>
             <TabsTrigger value="push" className="text-xs px-3 gap-1">
@@ -146,6 +148,7 @@ const Admin = () => {
             <TabsTrigger value="users" className="text-xs px-3">Usuários</TabsTrigger>
             {isSennOperator && <TabsTrigger value="senn" className="text-xs px-3 gap-1"><Bot className="h-3 w-3" />Senn</TabsTrigger>}
             <TabsTrigger value="market" className="text-xs px-3">Mercado</TabsTrigger>
+            <TabsTrigger value="reports" className="text-xs px-3">Denúncias</TabsTrigger>
             <TabsTrigger value="content" className="text-xs px-3">Conteúdo</TabsTrigger>
             <TabsTrigger value="analytics" className="text-xs px-3">Analytics</TabsTrigger>
             <TabsTrigger value="ai" className="text-xs px-3 gap-1">
@@ -296,7 +299,7 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="push" className="mt-4">
-            <AdminInstallLinkCard />
+            {!isNativeApp() && <AdminInstallLinkCard />}
             <Tabs defaultValue="campaigns">
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="campaigns" className="text-xs">Campanhas</TabsTrigger>
@@ -311,6 +314,7 @@ const Admin = () => {
 
           <TabsContent value="market" className="mt-4"><AdminMarketplaceSection /></TabsContent>
           {isSennOperator && <TabsContent value="senn" className="mt-4"><AdminSennSection /></TabsContent>}
+          <TabsContent value="reports" className="mt-4"><AdminReportsSection /></TabsContent>
           <TabsContent value="content" className="mt-4"><AdminContentSection /></TabsContent>
 
           <TabsContent value="users" className="mt-4">

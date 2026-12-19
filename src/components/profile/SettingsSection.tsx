@@ -36,6 +36,10 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { resetBiometricPrompt } from "@/components/auth/BiometricPrompt";
 import { SubscriptionSheet } from "@/components/profile/SubscriptionSheet";
+import { BlockedUsersDialog } from "@/components/moderation/BlockedUsersDialog";
+import { isNativeApp } from "@/lib/platform";
+import { PRIVACY_PATH, TERMS_PATH } from "@/lib/legal";
+import { Ban, FileText, Lock } from "lucide-react";
 import { DeleteAccountItem } from "@/components/profile/DeleteAccountItem";
 import { SennPreferences } from "@/components/senn/SennPreferences";
 import { useSennOperator } from "@/hooks/useSenn";
@@ -64,6 +68,7 @@ export const SettingsSection = ({ onSignOut, isSeller }: SettingsSectionProps) =
   const [pushSupported] = useState(isPushSupported() || Capacitor.isNativePlatform());
   const [biometricLoading, setBiometricLoading] = useState(false);
   const [subscriptionSheetOpen, setSubscriptionSheetOpen] = useState(false);
+  const [blockedOpen, setBlockedOpen] = useState(false);
 
   const {
     isAvailable: biometricAvailable,
@@ -310,6 +315,7 @@ export const SettingsSection = ({ onSignOut, isSeller }: SettingsSectionProps) =
               <p className="text-xs text-muted-foreground truncate max-w-[200px]">{user?.email || "—"}</p>
             </div>
           </div>
+          {!isNativeApp() && (
           <button onClick={() => setSubscriptionSheetOpen(true)} className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -319,6 +325,38 @@ export const SettingsSection = ({ onSignOut, isSeller }: SettingsSectionProps) =
                 <p className="text-foreground font-medium">Assinatura</p>
                 <p className={`text-xs ${subscriptionStatus.color}`}>{subscriptionStatus.label}</p>
               </div>
+            </div>
+            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+          </button>
+          )}
+
+          <button onClick={() => setBlockedOpen(true)} className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Ban className="h-5 w-5 text-primary" />
+              </div>
+              <div className="text-left">
+                <p className="text-foreground font-medium">Usuários bloqueados</p>
+                <p className="text-xs text-muted-foreground">Veja e desbloqueie quem você bloqueou</p>
+              </div>
+            </div>
+            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+          </button>
+          <button onClick={() => navigate(TERMS_PATH)} className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <FileText className="h-5 w-5 text-primary" />
+              </div>
+              <p className="text-foreground font-medium">Termos de Uso</p>
+            </div>
+            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+          </button>
+          <button onClick={() => navigate(PRIVACY_PATH)} className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Lock className="h-5 w-5 text-primary" />
+              </div>
+              <p className="text-foreground font-medium">Política de Privacidade</p>
             </div>
             <ChevronRight className="h-5 w-5 text-muted-foreground" />
           </button>
@@ -376,7 +414,8 @@ export const SettingsSection = ({ onSignOut, isSeller }: SettingsSectionProps) =
         </p>
       </motion.div>
 
-      <SubscriptionSheet open={subscriptionSheetOpen} onOpenChange={setSubscriptionSheetOpen} />
+      {!isNativeApp() && <SubscriptionSheet open={subscriptionSheetOpen} onOpenChange={setSubscriptionSheetOpen} />}
+      <BlockedUsersDialog open={blockedOpen} onOpenChange={setBlockedOpen} />
     </div>
   );
 };

@@ -133,6 +133,60 @@ export type Database = {
           },
         ]
       }
+      content_reports: {
+        Row: {
+          content_id: string
+          content_snapshot: string | null
+          content_type: string
+          created_at: string
+          details: string | null
+          id: string
+          reason: string
+          reported_user_id: string | null
+          reporter_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          content_id: string
+          content_snapshot?: string | null
+          content_type: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason: string
+          reported_user_id?: string | null
+          reporter_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Update: {
+          content_id?: string
+          content_snapshot?: string | null
+          content_type?: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason?: string
+          reported_user_id?: string | null
+          reporter_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       conversation_participants: {
         Row: {
           conversation_id: string
@@ -1140,6 +1194,7 @@ export type Database = {
           is_seller: boolean
           phone: string | null
           show_collection_value: boolean
+          terms_accepted_at: string | null
           updated_at: string
           user_id: string
           username: string
@@ -1161,6 +1216,7 @@ export type Database = {
           is_seller?: boolean
           phone?: string | null
           show_collection_value?: boolean
+          terms_accepted_at?: string | null
           updated_at?: string
           user_id: string
           username: string
@@ -1181,6 +1237,7 @@ export type Database = {
           is_seller?: boolean
           phone?: string | null
           show_collection_value?: boolean
+          terms_accepted_at?: string | null
           updated_at?: string
           user_id?: string
           username?: string
@@ -1985,6 +2042,40 @@ export type Database = {
           },
         ]
       }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "user_blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       user_collection: {
         Row: {
           acquired_at: string | null
@@ -2316,10 +2407,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      hidden_user_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_senn_operator: { Args: Record<PropertyKey, never>; Returns: boolean }
       listing_has_real_photo: { Args: { _url: string }; Returns: boolean }
       mark_push_clicked: { Args: { p_delivery_id: string }; Returns: undefined }
+      purchased_listing_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       record_ab_result: {
         Args: {
           p_error_field?: string
@@ -2334,6 +2430,11 @@ export type Database = {
       }
       record_feed_view: {
         Args: { p_interest?: number; p_key: string; p_topics: string[] }
+        Returns: undefined
+      }
+      reported_content_ids: { Args: { p_type: string }; Returns: string[] }
+      resolve_content_report: {
+        Args: { p_action: string; p_report: string }
         Returns: undefined
       }
       resolve_scan_outcome: {

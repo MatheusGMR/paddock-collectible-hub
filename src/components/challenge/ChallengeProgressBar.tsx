@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Car, Gift } from "lucide-react";
 import { useCollectionChallenge } from "@/hooks/useCollectionChallenge";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { isNativeApp } from "@/lib/platform";
 
 export const ChallengeProgressBar = () => {
   const { isActive, current, target, progress, isLoading, isCompleted, isRewarded } = useCollectionChallenge();
@@ -30,7 +31,9 @@ export const ChallengeProgressBar = () => {
             <p className="text-[10px] text-muted-foreground">
               {isCompleted 
                 ? (t.challenge?.completed || "Desafio concluído! 🎉")
-                : `${remaining} ${t.challenge?.remaining || "restantes para +30 dias grátis"}`}
+                : isNativeApp()
+                  ? `${remaining} restantes para concluir o desafio`
+                  : `${remaining} ${t.challenge?.remaining || "restantes para +30 dias grátis"}`}
             </p>
           </div>
         </div>

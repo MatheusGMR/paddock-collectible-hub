@@ -1,8 +1,8 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import { useAuth } from "./AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { effectiveSubscriptionStatus, isNativeApp, type SubscriptionStatus } from "@/lib/platform";
 
-type SubscriptionStatus = "none" | "trial" | "active" | "expired" | "canceled";
 
 interface SubscriptionState {
   status: SubscriptionStatus;
@@ -162,6 +162,8 @@ export const SubscriptionProvider = ({ children }: { children: ReactNode }) => {
     <SubscriptionContext.Provider
       value={{
         ...state,
+        // No app das lojas não existe cobrança: toda conta usa os recursos completos.
+        status: effectiveSubscriptionStatus(state.status, isNativeApp()),
         checkSubscription,
         startTrial,
         createCheckout,

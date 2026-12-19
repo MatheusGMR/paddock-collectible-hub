@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { MessageCircle, Loader2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useBlockedUsers } from "@/hooks/useBlockedUsers";
 import { getConversations, subscribeToConversationUpdates, ConversationWithDetails } from "@/lib/api/messages";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -15,7 +16,10 @@ export const ConversationList = ({
   onSelectConversation, 
   selectedConversationId 
 }: ConversationListProps) => {
-  const [conversations, setConversations] = useState<ConversationWithDetails[]>([]);
+  const [allConversations, setConversations] = useState<ConversationWithDetails[]>([]);
+  const { isBlocked } = useBlockedUsers();
+  // Conversas com quem o usuário bloqueou saem da lista.
+  const conversations = allConversations.filter((conv) => !isBlocked(conv.other_user?.user_id));
   const [isLoading, setIsLoading] = useState(true);
 
   const loadConversations = useCallback(async () => {

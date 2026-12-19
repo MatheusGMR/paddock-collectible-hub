@@ -445,7 +445,8 @@ export const SettingsSheet = ({ open, onOpenChange, onSignOut }: SettingsSheetPr
                 </div>
               </div>
               
-              {/* Subscription */}
+              {/* Subscription (web only) */}
+              {!Capacitor.isNativePlatform() && (
               <button 
                 onClick={handleManageSubscription}
                 className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors"
@@ -463,6 +464,7 @@ export const SettingsSheet = ({ open, onOpenChange, onSignOut }: SettingsSheetPr
                 </div>
                 <ChevronRight className="h-5 w-5 text-muted-foreground" />
               </button>
+              )}
 
                {/* Seller Panel */}
               <button 
@@ -546,10 +548,10 @@ export const SettingsSheet = ({ open, onOpenChange, onSignOut }: SettingsSheetPr
       </SheetContent>
 
       {/* Subscription Management Sheet */}
-      <SubscriptionSheet
+      {!Capacitor.isNativePlatform() && <SubscriptionSheet
         open={subscriptionSheetOpen}
         onOpenChange={setSubscriptionSheetOpen}
-      />
+      />}
     </Sheet>
   );
 };

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useCollectionChallenge } from "@/hooks/useCollectionChallenge";
 import confetti from "canvas-confetti";
+import { isNativeApp } from "@/lib/platform";
 
 export const ChallengeCelebrationModal = () => {
   const { pathname } = useLocation();
@@ -136,6 +137,8 @@ export const ChallengeCelebrationModal = () => {
               </div>
             </div>
             
+            {/* Recompensas ligadas à assinatura aparecem só na web. */}
+            {!isNativeApp() && (<>
             <div className="border-t border-border pt-3 space-y-2">
               <div className="flex items-center gap-2 text-sm">
                 <Check className="w-4 h-4 text-primary" />
@@ -157,6 +160,7 @@ export const ChallengeCelebrationModal = () => {
             <p className="text-xs text-muted-foreground/80 mt-3 text-center">
               ✨ {t.challenge?.bonusExplainer || "Adicional aos 7 dias de teste grátis"}
             </p>
+            </>)}
           </motion.div>
 
           {/* CTA Button */}
@@ -172,7 +176,7 @@ export const ChallengeCelebrationModal = () => {
             >
               {isClaiming 
                 ? (t.common?.loading || "Carregando...")
-                : (t.challenge?.claimReward || "Resgatar Recompensa")}
+                : isNativeApp() ? "Continuar" : (t.challenge?.claimReward || "Resgatar Recompensa")}
             </Button>
           </motion.div>
         </motion.div>

@@ -16,6 +16,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { ContentMenu } from "@/components/moderation/ContentMenu";
+import { useHidden } from "@/lib/moderation";
 
 interface ChatViewProps {
   conversationId: string;
@@ -31,6 +33,7 @@ export const ChatView = ({ conversationId, otherUser, onBack }: ChatViewProps) =
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
+  const { isContentHidden } = useHidden();
 
   useEffect(() => {
     loadMessages();
@@ -98,7 +101,7 @@ export const ChatView = ({ conversationId, otherUser, onBack }: ChatViewProps) =
   };
 
   // Group messages by date
-  const groupedMessages = messages.reduce((groups, message) => {
+  const groupedMessages = messages.filter((message) => !isContentHidden("message", message.id)).reduce((groups, message) => {
     const date = format(new Date(message.created_at), "yyyy-MM-dd");
     if (!groups[date]) {
       groups[date] = [];
@@ -143,6 +146,15 @@ export const ChatView = ({ conversationId, otherUser, onBack }: ChatViewProps) =
         <div className="flex-1">
           <p className="font-semibold text-foreground">{otherUser.username}</p>
         </div>
+        <ContentMenu
+          contentType="profile"
+          contentId={otherUser.user_id}
+          ownerId={otherUser.user_id}
+          ownerName={otherUser.username}
+          onReported={onBack}
+          onBlocked={onBack}
+          className="-mr-2"
+        />
       </div>
 
       {/* Messages */}
@@ -188,6 +200,7 @@ export const ChatView = ({ conversationId, otherUser, onBack }: ChatViewProps) =
                         isOwn ? "justify-end" : "justify-start"
                       )}
                     >
+                      {isOwn ? (
                       <div
                         className={cn(
                           "max-w-[75%] rounded-2xl px-4 py-2",
@@ -208,6 +221,14 @@ export const ChatView = ({ conversationId, otherUser, onBack }: ChatViewProps) =
                           {format(new Date(message.created_at), "HH:mm")}
                         </p>
                       </div>
+                      ) : (
+                        <ContentMenu contentType="message" contentId={message.id} ownerId={message.sender_id} ownerName={otherUser.username} onBlocked={onBack}>
+                          <button type="button" aria-label="Opções da mensagem" className="max-w-[75%] rounded-2xl rounded-bl-md bg-muted px-4 py-2 text-left text-foreground">
+                            <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
+                            <p className="mt-1 text-[10px] text-muted-foreground">{format(new Date(message.created_at), "HH:mm")}</p>
+                          </button>
+                        </ContentMenu>
+                      )}
                     </div>
                   );
                 })}
